@@ -1,0 +1,55 @@
+== Step 1 · one training example, six small nudges
+nudge 0  odds claim 0.326  policy 0.538  river 0.016  bank 0.120   loss 1.121
+nudge 1  odds claim 0.594  policy 0.292  river 0.015  bank 0.099   loss 0.520
+nudge 2  odds claim 0.735  policy 0.180  river 0.012  bank 0.074   loss 0.308
+nudge 3  odds claim 0.806  policy 0.126  river 0.010  bank 0.058   loss 0.216
+nudge 4  odds claim 0.848  policy 0.096  river 0.009  bank 0.047   loss 0.165
+nudge 5  odds claim 0.875  policy 0.078  river 0.008  bank 0.040   loss 0.134
+
+== Step 2 · the bench model's own training curve
+guessing evenly among 2048 tokens: 7.625
+  step   training   unseen   feels like choosing among
+     0      7.647    7.644         2088
+   500      4.584    4.657          105
+  1000      4.300    4.427           84
+  2000      4.159    4.284           73
+  4000      4.013    4.179           65
+  8000      3.905    4.098           60
+ 12000      3.840    4.047           57
+
+== Step 3 · five sizes, same text, same 3,000 steps
+width   numbers   training   unseen   change
+    8    18,592      5.165    5.209 
+   16    40,256      4.806    4.880   -0.329
+   32    92,800      4.392    4.514   -0.366
+   64   234,752      4.037    4.185   -0.329
+  128   666,112      3.764    3.988   -0.197
+
+== Step 4 · one size, three amounts of text, 6,000 steps
+1% of the text, 24,129 tokens
+  step     0   training  7.650   unseen  7.644   gap -0.007
+  step   500   training  1.776   unseen  7.655   gap  5.878
+  step  1000   training  0.561   unseen 11.518   gap 10.957
+  step  2000   training  0.301   unseen 15.164   gap 14.863
+  step  4000   training  0.171   unseen 18.259   gap 18.089
+  step  6000   training  0.130   unseen 18.785   gap 18.655
+10% of the text, 241,292 tokens
+  step     0   training  7.650   unseen  7.644   gap -0.006
+  step   500   training  4.500   unseen  4.821   gap  0.321
+  step  1000   training  4.065   unseen  4.761   gap  0.696
+  step  2000   training  3.736   unseen  4.878   gap  1.142
+  step  4000   training  3.379   unseen  5.127   gap  1.748
+  step  6000   training  3.242   unseen  5.238   gap  1.996
+100% of the text, 2,412,928 tokens
+  step     0   training  7.647   unseen  7.644   gap -0.003
+  step   500   training  4.573   unseen  4.658   gap  0.085
+  step  1000   training  4.301   unseen  4.427   gap  0.126
+  step  2000   training  4.148   unseen  4.282   gap  0.134
+  step  4000   training  3.977   unseen  4.152   gap  0.175
+  step  6000   training  3.921   unseen  4.101   gap  0.180
+
+== Step 5 · how much text per number
+Gopher, 280 billion         1.1 tokens of text per trained number
+Chinchilla, 70 billion     20.0 tokens of text per trained number
+our bench                  10.3 tokens of text per trained number
+bench: tokens processed 49,152,000 = 20.4 passes over the same text

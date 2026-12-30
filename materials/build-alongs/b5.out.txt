@@ -1,0 +1,46 @@
+== Step 1 · split one vector across heads
+7 tokens; 64 numbers per token, split into 4 heads of 16
+L1 H1 last 'bank' looks hardest at 'river' #2   0.239
+L1 H2 last 'bank' looks hardest at 'city' #6    0.410
+L1 H3 last 'bank' looks hardest at 'the' #5     0.486
+L1 H4 last 'bank' looks hardest at 'the' #5     0.658
+L2 H1 last 'bank' looks hardest at 'and' #4     0.442
+L2 H2 last 'bank' looks hardest at 'the' #5     0.611
+L2 H3 last 'bank' looks hardest at 'city' #6    0.364
+L2 H4 last 'bank' looks hardest at 'city' #6    0.304
+
+== Step 2 · what each head does over 40 unseen passages
+head    tokens back    on pronouns    on little words like 'the'
+L1 H1         10.5           0.04           0.07
+L1 H2          1.6           0.07           0.09
+L1 H3          3.0           0.05           0.10
+L1 H4          2.5           0.05           0.12
+L2 H1          3.4           0.06           0.10
+L2 H2          3.7           0.07           0.18
+L2 H3          4.8           0.06           0.06
+L2 H4          9.2           0.19           0.11
+if it looked evenly          0.06           0.07
+
+== Step 3 · without positions, order disappears
+tokens: 4 4
+difference between the two predictions, positions on:  0.1446
+difference between the two predictions, positions off: 0.0000
+
+== Step 4 · sinusoids and rotation
+position 0 [0.000, 1.000, 0.000, 1.000]
+position 1 [0.841, 0.540, 0.010, 1.000]
+position 2 [0.909, -0.416, 0.020, 1.000]
+query at 5  key at 3  score 1.6074
+query at 50  key at 48  score 1.6074
+query at 5  key at 1  score -1.3467
+
+== Step 5 · hunt for an induction head
+L1 H1 attention on the token after the earlier copy: 0.021
+L1 H2 attention on the token after the earlier copy: 0.001
+L1 H3 attention on the token after the earlier copy: 0.000
+L1 H4 attention on the token after the earlier copy: 0.009
+L2 H1 attention on the token after the earlier copy: 0.000
+L2 H2 attention on the token after the earlier copy: 0.000
+L2 H3 attention on the token after the earlier copy: 0.008
+L2 H4 attention on the token after the earlier copy: 0.020
+loss, first pass 13.15   loss, second pass 13.35

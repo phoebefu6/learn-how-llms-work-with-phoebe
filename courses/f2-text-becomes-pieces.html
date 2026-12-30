@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Foundations session 2 of 6. How text is cut into tokens before a model sees it, why common words stay whole and names shatter, why some languages cost more tokens, and why counting letters is hard for a machine that never sees them.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Text becomes pieces - learn how llms work with phoebe">
+<meta property="og:description" content="Foundations session 2 of 6. How text is cut into tokens before a model sees it, why common words stay whole and names shatter, why some languages cost more tokens, and why counting letters is hard for a machine that never sees them.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/f2-text-becomes-pieces.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Text becomes pieces - learn how llms work with phoebe">
+<meta name="twitter:description" content="Foundations session 2 of 6. How text is cut into tokens before a model sees it, why common words stay whole and names shatter, why some languages cost more tokens, and why counting letters is hard for a machine that never sees them.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Foundations session 2 · Text becomes pieces - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Foundations session 2 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Foundations track · Session 2 of 6</div>
+    <h1>Text becomes <span class="accent">pieces</span></h1>
+    <p class="sub">The model never sees your words. Before anything else happens, a separate and rather simple program cuts your text into pieces from a fixed list and replaces each piece with a number. Most of the strange behaviour people collect as party tricks, bad spelling, odd counting, a bill that depends on the language, begins at this step.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Start here</span>
+      <span class="chip audience">Everyone who uses an assistant at work</span>
+      <span class="chip audience">No code</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Pieces, languages, letters</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: a paper tokenizer</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Session 1 kept saying "the next piece of text". The proper name for a piece is a token. In the Inkwell reply, "clause 14.3" was not one thing the assistant looked up. In the small model we use here it is six tokens, and the number was made one digit at a time: a 1, then a 4, then a dot, then a 3. Each was a separate guess that fitted the one before.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A tokenizer you made yourselves on paper, and three practical reflexes: count tokens rather than words when you plan length or cost, expect trouble with letters, digits and rare names, and check the token count before you assume two languages cost the same.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers subword tokens</span>
+      <h2>Common words whole, rare words in splinters</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">One number per word would need an endless list, and would fail on the first new name. One number per letter would make every text very long. The answer in use since the mid-2010s sits between: keep a fixed list of frequent pieces, and build everything else out of them.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four phrases cut by the bench model&#x27;s own tokenizer. The morning was cold: 4 pieces, one per word. Reimbursement: 6 pieces. Temporary accommodation: 8 pieces. Clause 14.3: 6 pieces, with the number cut into 1, 4, dot, 3.">
+        <defs>
+          <filter id="f2aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f2aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f2aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f2aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f2aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f2aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f2aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="300" y="52" width="38" height="28" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="344" y="52" width="68" height="28" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="418" y="52" width="38" height="28" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="462" y="52" width="46" height="28" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="104" width="31" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="337" y="104" width="31" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="374" y="104" width="24" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="404" y="104" width="31" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="441" y="104" width="31" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="478" y="104" width="46" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="300" y="156" width="46" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="352" y="156" width="31" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="389" y="156" width="38" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="433" y="156" width="53" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="492" y="156" width="24" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="522" y="156" width="24" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="552" y="156" width="24" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="582" y="156" width="53" height="28" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="300" y="208" width="31" height="28" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="337" y="208" width="46" height="28" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="389" y="208" width="24" height="28" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="419" y="208" width="24" height="28" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="449" y="208" width="24" height="28" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="479" y="208" width="24" height="28" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+        </g>
+        <text class="f2aL" x="319" y="71" text-anchor="middle">the</text>
+        <text class="f2aL" x="378" y="71" text-anchor="middle">morning</text>
+        <text class="f2aL" x="437" y="71" text-anchor="middle">was</text>
+        <text class="f2aL" x="485" y="71" text-anchor="middle">cold</text>
+        <text class="f2aL" x="286" y="71" text-anchor="end">the morning was cold</text>
+        <text class="f2aA" x="850" y="71" text-anchor="end">4</text>
+        <text class="f2aL" x="315" y="123" text-anchor="middle">re</text>
+        <text class="f2aL" x="352" y="123" text-anchor="middle">im</text>
+        <text class="f2aL" x="386" y="123" text-anchor="middle">b</text>
+        <text class="f2aL" x="419" y="123" text-anchor="middle">ur</text>
+        <text class="f2aL" x="456" y="123" text-anchor="middle">se</text>
+        <text class="f2aL" x="501" y="123" text-anchor="middle">ment</text>
+        <text class="f2aL" x="286" y="123" text-anchor="end">reimbursement</text>
+        <text class="f2aA" x="850" y="123" text-anchor="end">6</text>
+        <text class="f2aL" x="323" y="175" text-anchor="middle">temp</text>
+        <text class="f2aL" x="367" y="175" text-anchor="middle">or</text>
+        <text class="f2aL" x="408" y="175" text-anchor="middle">ary</text>
+        <text class="f2aL" x="460" y="175" text-anchor="middle">accom</text>
+        <text class="f2aL" x="504" y="175" text-anchor="middle">m</text>
+        <text class="f2aL" x="534" y="175" text-anchor="middle">o</text>
+        <text class="f2aL" x="564" y="175" text-anchor="middle">d</text>
+        <text class="f2aL" x="608" y="175" text-anchor="middle">ation</text>
+        <text class="f2aL" x="286" y="175" text-anchor="end">temporary accommodation</text>
+        <text class="f2aA" x="850" y="175" text-anchor="end">8</text>
+        <text class="f2aB" x="315" y="227" text-anchor="middle">cl</text>
+        <text class="f2aB" x="360" y="227" text-anchor="middle">ause</text>
+        <text class="f2aB" x="401" y="227" text-anchor="middle">1</text>
+        <text class="f2aB" x="431" y="227" text-anchor="middle">4</text>
+        <text class="f2aB" x="461" y="227" text-anchor="middle">.</text>
+        <text class="f2aB" x="491" y="227" text-anchor="middle">3</text>
+        <text class="f2aL" x="286" y="227" text-anchor="end">clause 14.3</text>
+        <text class="f2aA" x="850" y="227" text-anchor="end">6</text>
+        <text class="f2aH" x="30" y="30">WHAT YOU TYPE</text>
+        <text class="f2aH" x="300" y="30">WHAT THE MODEL RECEIVES</text>
+        <text class="f2aH" x="850" y="30" text-anchor="end">PIECES</text>
+        <text class="f2aN" x="30" y="280">Cut by the tokenizer of the bench model, which learned its pieces from ten old novels. It met many mornings and no reimbursements.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - words the training text used often stay whole; everything else arrives in splinters</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>How the list of pieces is made<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Start with single characters. Look through a large text for the pair of neighbours that appears most often, and fuse it into one piece. Do it again, thousands of times. Frequent words end up as single pieces; rare ones stay in parts. The method is called byte pair encoding, it began as a way to compress files, and Rico Sennrich and colleagues brought it to language models for translation in a paper from 2015.</p>
+        <p>The bench model stopped after 2,000 fusions. GPT-2 has a list of 50,257 pieces. The list is fixed before training and never changes afterwards.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Numbers are cut too<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"14.3" arrives as 1, 4, dot, 3 in our model. Other tokenizers take two or three digits at a time. Either way the model does not receive a quantity. It receives pieces that look like digits, and arithmetic has to be done by predicting the next digit. That is why products hand real sums to a calculator.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers languages and code</span>
+      <h2>The same meaning, a different number of tokens</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The list of pieces reflects the text it was made from. Languages that had less of it get fewer long pieces, so the same sentence is cut finer. Tokens are what you are billed for, and what fills the space a model can read.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The same sentence in two scripts. Your policy covers this: 23 characters, 23 bytes. The Chinese version: 8 characters, 24 bytes, because each character takes three bytes. A tokenizer trained mostly on English has learned long pieces for English and few for Chinese.">
+        <defs>
+          <filter id="f2bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f2bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f2bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f2bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f2bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f2bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f2bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="210" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="236" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="262" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="288" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="314" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="340" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="366" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="392" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="418" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="444" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="470" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="496" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="522" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="548" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="574" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="600" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="626" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="652" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="678" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="704" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="730" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="756" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="782" y="64" width="22" height="28" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="210" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="288" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="366" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="444" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="522" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="600" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="678" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="756" y="170" width="74" height="28" rx="3" fill="#FEF0F5" stroke="#5E1139"/>
+          <path d="M234 172 L234 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M258 172 L258 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M312 172 L312 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M336 172 L336 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M390 172 L390 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M414 172 L414 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M468 172 L468 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M492 172 L492 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M546 172 L546 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M570 172 L570 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M624 172 L624 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M648 172 L648 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M702 172 L702 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M726 172 L726 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M780 172 L780 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M804 172 L804 196" stroke="#5E1139" stroke-dasharray="5 4"/>
+        </g>
+        <text class="f2bH" x="30" y="30">ONE SENTENCE, TWO SCRIPTS, COUNTED IN BYTES</text>
+        <text class="f2bS" x="221" y="82" text-anchor="middle">y</text>
+        <text class="f2bS" x="247" y="82" text-anchor="middle">o</text>
+        <text class="f2bS" x="273" y="82" text-anchor="middle">u</text>
+        <text class="f2bS" x="299" y="82" text-anchor="middle">r</text>
+        <text class="f2bS" x="351" y="82" text-anchor="middle">p</text>
+        <text class="f2bS" x="377" y="82" text-anchor="middle">o</text>
+        <text class="f2bS" x="403" y="82" text-anchor="middle">l</text>
+        <text class="f2bS" x="429" y="82" text-anchor="middle">i</text>
+        <text class="f2bS" x="455" y="82" text-anchor="middle">c</text>
+        <text class="f2bS" x="481" y="82" text-anchor="middle">y</text>
+        <text class="f2bS" x="533" y="82" text-anchor="middle">c</text>
+        <text class="f2bS" x="559" y="82" text-anchor="middle">o</text>
+        <text class="f2bS" x="585" y="82" text-anchor="middle">v</text>
+        <text class="f2bS" x="611" y="82" text-anchor="middle">e</text>
+        <text class="f2bS" x="637" y="82" text-anchor="middle">r</text>
+        <text class="f2bS" x="663" y="82" text-anchor="middle">s</text>
+        <text class="f2bS" x="715" y="82" text-anchor="middle">t</text>
+        <text class="f2bS" x="741" y="82" text-anchor="middle">h</text>
+        <text class="f2bS" x="767" y="82" text-anchor="middle">i</text>
+        <text class="f2bS" x="793" y="82" text-anchor="middle">s</text>
+        <text class="f2bL" x="210" y="158">您的保单涵盖此项 (your policy covers this)</text>
+        <text class="f2bS" x="247" y="188" text-anchor="middle">1</text>
+        <text class="f2bS" x="325" y="188" text-anchor="middle">2</text>
+        <text class="f2bS" x="403" y="188" text-anchor="middle">3</text>
+        <text class="f2bS" x="481" y="188" text-anchor="middle">4</text>
+        <text class="f2bS" x="559" y="188" text-anchor="middle">5</text>
+        <text class="f2bS" x="637" y="188" text-anchor="middle">6</text>
+        <text class="f2bS" x="715" y="188" text-anchor="middle">7</text>
+        <text class="f2bS" x="793" y="188" text-anchor="middle">8</text>
+        <text class="f2bL" x="30" y="76">English</text>
+        <text class="f2bS" x="30" y="92">23 characters</text>
+        <text class="f2bB" x="210" y="116">23 bytes: one per character</text>
+        <text class="f2bL" x="30" y="182">Chinese</text>
+        <text class="f2bS" x="30" y="198">8 characters</text>
+        <text class="f2bB" x="210" y="222">24 bytes: three per character, dashed lines</text>
+        <text class="f2bN" x="30" y="256">Each numbered box is one Chinese character, split into its three bytes. Fusing starts from bytes.</text>
+        <text class="f2bN" x="30" y="278">Where the training text held less of a language, fewer long pieces were learned, and the same meaning costs more tokens.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - both sentences start as about the same number of bytes; the difference is how many the tokenizer has learned to fuse</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>How large is the gap?<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Two studies from 2023 measured it. Aleksandar Petrov and colleagues compared translations of the same texts and found token counts that differ by up to 15 times in some cases, even with tokenizers meant for many languages. Orevaoghene Ahia and colleagues looked at 22 languages on a commercial service and concluded that speakers of many of them pay more and get poorer results.</p>
+        <p>The worst cases are languages with little text online. For large languages such as Chinese the gap is smaller, and newer tokenizers have narrowed it. Do not quote a ratio from memory: paste your own text into the counter your provider offers.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why code is expensive as well<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The line <code>for i in range(10): print(i)</code> has 28 characters and costs 15 tokens in our small model, because brackets, colons and digits are pieces of their own. A tokenizer made with plenty of code does better. Indentation, symbols and invented variable names still cut finer than prose.</p>
+        <p>What tokens do to the bill is covered in <a href="https://phoebefu6.github.io/learn-ai-observability-with-phoebe/courses/b4-cost-and-latency-per-span.html">the AI observability course</a>.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers letters and spelling</span>
+      <h2>Why it miscounts letters</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Ask how many m's there are in "accommodation". You look at the word. The model cannot: it holds a handful of piece numbers, and nothing about a piece number shows its letters.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Asking how many m&#x27;s are in accommodation. On the left the word as you see it, thirteen letters with two m&#x27;s marked. On the right what the model receives: five numbered pieces, accom, m, o, d, ation. The letters inside accom are not visible to it.">
+        <defs>
+          <filter id="f2cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="f2cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="f2cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f2cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f2cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f2cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f2cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f2cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f2cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="58" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="86" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="114" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="142" y="64" width="24" height="30" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="170" y="64" width="24" height="30" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="198" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="226" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="254" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="282" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="310" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="338" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <rect x="366" y="64" width="24" height="30" rx="3" fill="#FFFFFF"/>
+          <path d="M404 80 L446 80" marker-end="url(#f2cAr)"/>
+          <rect x="460" y="60" width="100" height="38" rx="6" fill="#F7A8C4" transform="rotate(0.6 510 79)" stroke="#5E1139"/>
+          <rect x="572" y="60" width="44" height="38" rx="6" fill="#F7A8C4" transform="rotate(-0.6 594 79)" stroke="#5E1139"/>
+          <rect x="628" y="60" width="44" height="38" rx="6" fill="#C7BDFB" transform="rotate(0.6 650 79)" stroke="#725BE6"/>
+          <rect x="684" y="60" width="44" height="38" rx="6" fill="#C7BDFB" transform="rotate(-0.6 706 79)" stroke="#725BE6"/>
+          <rect x="740" y="60" width="90" height="38" rx="6" fill="#C7BDFB" transform="rotate(0.6 785 79)" stroke="#725BE6"/>
+          <rect x="460" y="126" width="370" height="40" rx="7" fill="url(#f2cHc)" transform="rotate(0.3 645 146)"/>
+        </g>
+        <text class="f2cH" x="30" y="36">WHAT YOU SEE</text>
+        <text class="f2cH" x="460" y="36">WHAT IT GETS</text>
+        <text class="f2cL" x="42" y="84" text-anchor="middle">a</text>
+        <text class="f2cL" x="70" y="84" text-anchor="middle">c</text>
+        <text class="f2cL" x="98" y="84" text-anchor="middle">c</text>
+        <text class="f2cL" x="126" y="84" text-anchor="middle">o</text>
+        <text class="f2cB" x="154" y="84" text-anchor="middle">m</text>
+        <text class="f2cB" x="182" y="84" text-anchor="middle">m</text>
+        <text class="f2cL" x="210" y="84" text-anchor="middle">o</text>
+        <text class="f2cL" x="238" y="84" text-anchor="middle">d</text>
+        <text class="f2cL" x="266" y="84" text-anchor="middle">a</text>
+        <text class="f2cL" x="294" y="84" text-anchor="middle">t</text>
+        <text class="f2cL" x="322" y="84" text-anchor="middle">i</text>
+        <text class="f2cL" x="350" y="84" text-anchor="middle">o</text>
+        <text class="f2cL" x="378" y="84" text-anchor="middle">n</text>
+        <text class="f2cB" x="510" y="84" text-anchor="middle">accom</text>
+        <text class="f2cB" x="594" y="84" text-anchor="middle">m</text>
+        <text class="f2cL" x="650" y="84" text-anchor="middle">o</text>
+        <text class="f2cL" x="706" y="84" text-anchor="middle">d</text>
+        <text class="f2cL" x="785" y="84" text-anchor="middle">ation</text>
+        <rect x="472" y="134" width="346" height="24" rx="4" fill="#FFFFFF"/>
+        <text class="f2cL" x="480" y="151">to the model: five row numbers in a table of 2,048</text>
+        <text class="f2cS" x="30" y="126">2 m's, plain to see</text>
+        <text class="f2cN" x="30" y="216">One m is hidden inside the piece "accom", one stands alone. Nothing about the first piece shows its letters.</text>
+        <text class="f2cN" x="30" y="240">Models often get such counts right, because they have read a lot about spelling. They do it from memory, not by looking.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - you count letters; it holds five numbers and has to remember what each one spells</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>An Inkwell customer spells out a policy reference letter by letter and the assistant repeats it with two characters swapped. No one was careless. The reference was cut into pieces that nobody chose, and the reply was guessed piece by piece. For anything that has to be exact to the character, a reference, an account number, a dosage, copy it with ordinary software and let the assistant write the sentence around it.</p>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Then how does it ever spell correctly?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>By having read about spelling. Dictionaries, word games and lists of misspellings all describe which letters are in which words, so for common words the knowledge is there, the way you may know a phone number by its rhythm. It is weakest for rare words and new names. Many assistants now write out the letters one by one before counting, which turns one hard guess into several easy ones.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Make a tokenizer on paper</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Four people, one sheet, one text. By the end you will have a list of fused pairs that cuts any word the same way every time.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The paper tokenizer. Start with letters, find the most common neighbouring pair, fuse it everywhere, repeat. Shown on the words claim, claims, claimed: c l a i m becomes c l ai m, then c l aim, then cl aim, then claim.">
+        <defs>
+          <filter id="f2dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f2dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f2dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f2dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f2dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f2dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f2dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f2dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="186" height="44" rx="7" fill="#FFFFFF" transform="rotate(0.6 123 82)"/>
+          <rect x="244" y="60" width="186" height="44" rx="7" fill="#F4F2FF" transform="rotate(-0.6 337 82)"/>
+          <rect x="458" y="60" width="186" height="44" rx="7" fill="#C7BDFB" transform="rotate(0.6 551 82)"/>
+          <rect x="672" y="60" width="186" height="44" rx="7" fill="#F7A8C4" transform="rotate(-0.6 765 82)" stroke="#5E1139"/>
+          <path d="M219 82 L239 82" marker-end="url(#f2dAr)"/>
+          <path d="M433 82 L453 82" marker-end="url(#f2dAr)"/>
+          <path d="M647 82 L667 82" marker-end="url(#f2dAr)"/>
+        </g>
+        <text class="f2dH" x="30" y="36">FUSE THE COMMONEST PAIR, AGAIN AND AGAIN</text>
+        <text class="f2dL" x="123" y="87" text-anchor="middle">c · l · a · i · m</text>
+        <text class="f2dL" x="337" y="87" text-anchor="middle">c · l · ai · m</text>
+        <text class="f2dL" x="551" y="87" text-anchor="middle">c · l · aim</text>
+        <text class="f2dB" x="765" y="87" text-anchor="middle">claim</text>
+        <text class="f2dS" x="123" y="126" text-anchor="middle">start: letters</text>
+        <text class="f2dS" x="337" y="126" text-anchor="middle">a+i goes first</text>
+        <text class="f2dS" x="551" y="126" text-anchor="middle">then ai+m</text>
+        <text class="f2dS" x="765" y="126" text-anchor="middle">then c+l, cl+aim</text>
+        <text class="f2dN" x="30" y="172">Your list of fused pairs is the tokenizer. Hand it to another table and they will cut any word exactly as you do.</text>
+        <text class="f2dN" x="30" y="194">Ties are broken by a fixed rule; here, alphabetical order.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - three rules a child can follow, and it is the method the large models use</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Write the text in separate letters.</strong> Leave a gap between words.</p>
+        <div class="prompt-box good"><span class="label">★ Text for the table</span>claim claims claimed
+clean cleaned
+aim aims</div>
+      </div>
+      <div class="step">
+        <p><strong>Count neighbouring pairs inside words.</strong> Tally them. The pair a+i and the pair i+m each appear five times, c+l appears five times. Break the tie alphabetically: a+i first.</p>
+      </div>
+      <div class="step">
+        <p><strong>Fuse the winner everywhere and count again.</strong> Write "ai" as one piece in every word, then recount, because the old pairs around it are gone. Do six rounds.</p>
+      </div>
+      <div class="step">
+        <p><strong>Keep the list in order.</strong> The ordered list of fusions is the whole tokenizer.</p>
+        <div class="prompt-box good"><span class="label">★ The first rounds</span>1  a + i   -&gt; ai
+2  ai + m  -&gt; aim
+3  c + l   -&gt; cl
+4  ____</div>
+      </div>
+      <div class="step">
+        <p><strong>Cut a word nobody trained on.</strong> Apply your fusions in order to "reclaim" and to "policy". Count the pieces. Then swap lists with another table that used a different text and cut the same two words.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">The mix-up to avoid</span>"Our document is 3,000 words, so it is 3,000 tokens."
+Words and tokens are different counts, and the ratio depends on the language,
+the subject and the tokenizer.</div>
+
+    <div class="callout tip">
+      <p><strong>Keep "policy" in pieces.</strong> The number of parts your text broke it into tells you what your text was about. A tokenizer is a record of what somebody chose to read.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 3</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Paste a paragraph from your work into a token counter</strong> from the provider you use. Note words, characters and tokens.</li>
+      <li><strong>Do the same with its translation</strong> into another language your team works in, and work out the ratio.</li>
+      <li><strong>List three things in your process that must be exact to the character,</strong> and mark who or what copies them today.</li>
+      <li><strong>Pick ten words from your field</strong> and arrange them on a page so that related words sit close together. Session 3 starts from that page.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Foundations session 2 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">1 · Why does "reimbursement" become six tokens in the bench model while "morning" is one?</p>
+      <button class="qopt" type="button">A · The text it learned from used "morning" often and "reimbursement" hardly ever</button>
+      <button class="qopt" type="button">B · Long words are always split</button>
+      <button class="qopt" type="button">C · "Reimbursement" is spelled wrongly</button>
+      <button class="qopt" type="button">D · The model decided it was less important</button>
+      <p class="qwhy">Pieces are fused by frequency in the training text. "Accommodation" is long and "14.3" is short, and both are split.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · A colleague says translating prompts into Chinese costs the same because the sentence is shorter. What is the best reply?</p>
+      <button class="qopt" type="button">A · Correct, fewer characters means fewer tokens</button>
+      <button class="qopt" type="button">B · Chinese always costs 15 times more</button>
+      <button class="qopt" type="button">C · Characters are not what is counted; measure both with the provider's token counter</button>
+      <button class="qopt" type="button">D · Tokens do not affect cost</button>
+      <p class="qwhy">The Chinese sentence has fewer characters and about as many bytes. The result depends on the tokenizer, so measure. Fifteen times was an extreme case for some language pairs.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">3 · What does the model actually receive for "accommodation"?</p>
+      <button class="qopt" type="button">A · Thirteen letters</button>
+      <button class="qopt" type="button">B · The row numbers of a few pieces</button>
+      <button class="qopt" type="button">C · A picture of the word</button>
+      <button class="qopt" type="button">D · The dictionary entry</button>
+      <p class="qwhy">Only numbers that stand for pieces. Which letters are in each piece has to be remembered from training, not seen.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Byte pair encoding for language models</span><span class="note">Sennrich, Haddow and Birch, "Neural Machine Translation of Rare Words with Subword Units", 2015, read at abstract level; Karpathy's minbpe notes, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Up to 15 times, and the 22-language study</span><span class="note">Petrov et al., 2023; Ahia et al., 2023; both abstracts read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">GPT-2's list of 50,257 pieces</span><span class="note">OpenAI's published configuration</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every split on this page</span><span class="note">Cut by the bench model's tokenizer; printed in Builder session 2</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Newer tokenizers narrowing the gap</span><span class="note">Reported, not measured here; count your own text</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The Inkwell reference mix-up</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Foundations session 2 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Token</b><span>A piece from a fixed list. Often a word, often not.</span></div>
+      <div class="cheat-item"><b>How pieces are made</b><span>Fuse the most frequent neighbours, thousands of times.</span></div>
+      <div class="cheat-item"><b>Common against rare</b><span>"morning" is 1 piece, "reimbursement" is 6.</span></div>
+      <div class="cheat-item"><b>Languages</b><span>Same meaning, different token counts. Measure, do not assume.</span></div>
+      <div class="cheat-item"><b>Letters</b><span>Not visible. Spelling is remembered, not read.</span></div>
+      <div class="cheat-item"><b>Exact strings</b><span>Copy references with software. Let the model write around them.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>So far a token is only a number in a list, and 1,204 is no closer in meaning to 1,205 than to anything else. Session 3 gives each token a place, and it turns out that places can carry meaning.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Foundations session 2 of 6 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="f1-one-token-at-a-time.html">← Prev: One token at a time</a> &nbsp;·&nbsp; <a href="f3-words-as-places.html">Next: Words as places →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

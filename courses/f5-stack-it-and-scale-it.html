@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Foundations session 5 of 6. The block, the stack, and what a parameter is; pretraining as one exercise repeated at scale; and why the raw result continues documents while the assistant you use answers questions.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Stack it and scale it - learn how llms work with phoebe">
+<meta property="og:description" content="Foundations session 5 of 6. The block, the stack, and what a parameter is; pretraining as one exercise repeated at scale; and why the raw result continues documents while the assistant you use answers questions.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/f5-stack-it-and-scale-it.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Stack it and scale it - learn how llms work with phoebe">
+<meta name="twitter:description" content="Foundations session 5 of 6. The block, the stack, and what a parameter is; pretraining as one exercise repeated at scale; and why the raw result continues documents while the assistant you use answers questions.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Foundations session 5 · Stack it and scale it - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Foundations session 5 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Foundations track · Session 5 of 6</div>
+    <h1><span class="accent">Stack</span> it and scale it</h1>
+    <p class="sub">One round of looking back is a good trick. A language model is that trick repeated, with a second, less famous part in every round, on a scale that is hard to picture, trained on a single dull exercise for months. Tonight we assemble the whole thing, find out where its numbers live, and ask the question that matters in a meeting: what has it actually been trained to do?</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Everyone who uses an assistant at work</span>
+      <span class="chip audience">No code</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Block, numbers, two trainings</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: be the stack</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">We have the pieces: a loop, tokens, places, looking back. The Inkwell assistant is made of nothing else. So where did it learn that insurance letters mention clause numbers, and who taught it to be so polite about it? Two different trainings, one after the other, with two different goals. Neither of them had Inkwell's policy wording in it.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A drawing of the full machine you can put on a whiteboard in two minutes, and a question to ask of any model somebody wants to buy: "what was it trained on, up to when, and what was done to it afterwards?"</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the block and the stack</span>
+      <h2>Gather, think, repeat</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The repeating unit is called a block. In it, attention lets each word gather from the words before it. Then a second part, the MLP, works on each word separately. Each writes its result onto the running notes for that word, and the next block starts from there.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="One block and the stack. Left: inside a block, the running notes for each word go up the middle; attention reads other words and adds to the notes; then the MLP works on each word alone and adds to the notes. Right: twelve such blocks on top of each other in GPT-2 small, from tokens at the bottom to odds at the top.">
+        <defs>
+          <filter id="f5aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f5aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f5aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f5aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f5aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f5aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f5aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f5aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f5aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="50" width="400" height="236" rx="12" fill="#F4F2FF" transform="rotate(-0.2 240 168)" stroke="#725BE6"/>
+          <path d="M110 276 L110 62" marker-end="url(#f5aAr)" stroke-width="3"/>
+          <rect x="200" y="190" width="210" height="56" rx="8" fill="#FFFFFF" transform="rotate(0.4 305 218)" stroke="#725BE6"/>
+          <rect x="200" y="90" width="210" height="56" rx="8" fill="#F7A8C4" transform="rotate(-0.4 305 118)" stroke="#5E1139"/>
+          <path d="M118 252 C150 252 160 218 194 218" marker-end="url(#f5aAr)"/>
+          <path d="M196 200 C160 200 150 178 120 176" marker-end="url(#f5aAr)"/>
+          <path d="M118 152 C150 152 160 118 194 118" marker-end="url(#f5aAr)"/>
+          <path d="M196 100 C160 100 150 80 120 78" marker-end="url(#f5aAr)"/>
+          <rect x="560" y="250" width="180" height="13" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="560" y="233" width="180" height="13" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="560" y="216" width="180" height="13" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="560" y="199" width="180" height="13" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="560" y="182" width="180" height="13" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="560" y="165" width="180" height="13" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="560" y="148" width="180" height="13" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="560" y="131" width="180" height="13" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="560" y="114" width="180" height="13" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="560" y="97" width="180" height="13" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="560" y="80" width="180" height="13" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="560" y="63" width="180" height="13" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <path d="M650 296 L650 270" marker-end="url(#f5aAr)"/>
+          <path d="M650 60 L650 44" marker-end="url(#f5aAr)"/>
+        </g>
+        <text class="f5aH" x="200" y="74">ONE BLOCK</text>
+        <text class="f5aH" x="214" y="214">attention</text>
+        <text class="f5aS" x="214" y="232">read the earlier words</text>
+        <text class="f5aB" x="214" y="114">MLP</text>
+        <text class="f5aB" x="214" y="132">work on this word alone</text>
+        <text class="f5aA" x="56" y="304">running notes, one set per word</text>
+        <text class="f5aH" x="560" y="316">tokens in</text>
+        <text class="f5aH" x="560" y="36">odds out</text>
+        <text class="f5aL" x="756" y="150">12 blocks</text>
+        <text class="f5aS" x="756" y="168">in GPT-2 small</text>
+        <text class="f5aS" x="756" y="186">2 on our bench</text>
+        <text class="f5aN" x="30" y="338">Both parts add to the notes; neither wipes them. Early blocks and late blocks have the same shape and different numbers.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - gather, then think, then write it on the same running notes, twelve times</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the second part does<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>MLP is short for multilayer perceptron, the plain kind of neural network that predates all of this. Attention moves information between words. The MLP does not look at other words at all; it takes what has been gathered on one word and reacts to it, by checking the notes against thousands of patterns and adding something for each one that matches. A fair summary: attention gathers, the MLP reacts.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why stacking helps<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The second block reads notes that the first block has already improved. In block 1, "cover" picks up that "policy" came shortly before it. In block 2, a later word looking back at "cover" finds an insurance word, not a lid. Things that need two steps of working out need at least two blocks.</p>
+        <p>The notes are only ever added to, which means an early finding is still there at the top unless something cancels it. Builder session 6 follows one word through a block with real numbers.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers parameters</span>
+      <h2>What the big number counts</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">"A model with 124 million parameters" means there are 124 million numbers that training was allowed to adjust. Tables, scores, blends: all of it is multiplication by those numbers. When training stops they are frozen.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Where the 124,439,808 numbers of GPT-2 small are. MLPs 56,669,184 or 45.5 percent. Token table 38,597,376 or 31.0 percent. Attention 28,348,416 or 22.8 percent. Positions and norms 824,832 or 0.7 percent.">
+        <defs>
+          <filter id="f5bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f5bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f5bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f5bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f5bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f5bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f5bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="210" y="54" width="420" height="30" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="210" y="98" width="286" height="30" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="210" y="142" width="210" height="30" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="210" y="186" width="6" height="30" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <path d="M210 46 L210 232" stroke="#CBC6E0"/>
+        </g>
+        <text class="f5bH" x="30" y="30">124,439,808 NUMBERS IN GPT-2 SMALL</text>
+        <text class="f5bL" x="198" y="74" text-anchor="end">MLPs, 12 blocks</text>
+        <text class="f5bL" x="198" y="118" text-anchor="end">token table</text>
+        <text class="f5bL" x="198" y="162" text-anchor="end">attention, 12 blocks</text>
+        <text class="f5bL" x="198" y="206" text-anchor="end">positions and norms</text>
+        <text class="f5bB" x="642" y="74">56,669,184 · 45.5%</text>
+        <text class="f5bA" x="508" y="118">38,597,376 · 31.0%</text>
+        <text class="f5bA" x="432" y="162">28,348,416 · 22.8%</text>
+        <text class="f5bA" x="228" y="206">824,832 · 0.7%</text>
+        <text class="f5bN" x="30" y="262">Counted by hand in Builder session 6. A "parameter" is one of these numbers: nothing more mysterious than that.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - attention gets the fame; the plain MLP holds the largest share of the numbers</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Bigger, and then better fed<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Between 2020 and 2022 the advice changed. In January 2020 Jared Kaplan and colleagues at OpenAI showed that the loss falls in a smooth, predictable curve as models, data and computing grow, and advised spending most of a fixed budget on size. In March 2022 a DeepMind team trained more than 400 models and concluded that the large models of the day were too big for the amount of text they had read. Their 70-billion-parameter Chinchilla, trained on about four times more text than the 280-billion-parameter Gopher with a similar computing budget, beat it.</p>
+        <p>So the parameter count alone does not rank models. Ask how much text, which text, and what came after.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Where are the facts kept?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Not in a table you could open. When a model completes "The capital of France is", the answer comes out of multiplications spread across many layers. Researchers can locate parts of the path for some facts, and edits to one can disturb others. For practical purposes: there is no row to correct, no source attached, and no date on it.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers base model and assistant</span>
+      <h2>Trained twice, for two different things</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">The first training has one exercise: here is some text, guess the next token, over and over across a very large pile of writing. No one labels anything; the text is its own answer sheet. The result continues documents. It does not yet answer you.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="From base model to assistant. Pretraining: a large pile of text, one task, guess the next token; result, a base model that continues documents. Then post-training: examples of good answers and people ranking replies; result, an assistant that answers. Given the prompt, How do I file a claim, the base model may continue with more questions, as on a form; the assistant answers.">
+        <defs>
+          <filter id="f5cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="f5cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="f5cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f5cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f5cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f5cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f5cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f5cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f5cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+          .f5cW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+        </style>
+        <g filter="url(#f5cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="170" height="60" rx="8" fill="url(#f5cHc)" transform="rotate(-0.5 115 86)"/>
+          <rect x="240" y="50" width="170" height="72" rx="8" fill="#725BE6" transform="rotate(0.4 325 86)" stroke="#35277F"/>
+          <rect x="450" y="56" width="170" height="60" rx="8" fill="#FFFFFF" transform="rotate(-0.4 535 86)"/>
+          <rect x="660" y="50" width="190" height="72" rx="8" fill="#F7A8C4" transform="rotate(0.4 755 86)" stroke="#5E1139"/>
+          <path d="M204 86 L234 86" marker-end="url(#f5cAr)"/>
+          <path d="M414 86 L444 86" marker-end="url(#f5cAr)"/>
+          <path d="M624 86 L654 86" marker-end="url(#f5cAr)"/>
+          <rect x="240" y="170" width="260" height="100" rx="9" fill="#F4F2FF" transform="rotate(-0.2 370 220)" stroke="#725BE6"/>
+          <rect x="560" y="170" width="290" height="100" rx="9" fill="#FEF0F5" transform="rotate(0.2 705 220)" stroke="#5E1139"/>
+          <path d="M325 126 L325 164" marker-end="url(#f5cAr)"/>
+          <path d="M755 126 L755 164" marker-end="url(#f5cAr)"/>
+        </g>
+        <text class="f5cH" x="30" y="36">PRETRAINING</text>
+        <text class="f5cH" x="450" y="36">POST-TRAINING</text>
+        <rect x="42" y="70" width="146" height="32" rx="4" fill="#FFFFFF"/>
+        <text class="f5cL" x="50" y="91">a mountain of text</text>
+        <text class="f5cW" x="256" y="82">base model</text>
+        <text class="f5cW" x="256" y="102">continues documents</text>
+        <text class="f5cL" x="464" y="82">example answers,</text>
+        <text class="f5cL" x="464" y="100">people's rankings</text>
+        <text class="f5cB" x="676" y="82">assistant</text>
+        <text class="f5cB" x="676" y="102">answers people</text>
+        <text class="f5cA" x="30" y="196">Prompt to both:</text>
+        <text class="f5cL" x="30" y="218">How do I file a claim?</text>
+        <text class="f5cS" x="254" y="196">How do I cancel a policy?</text>
+        <text class="f5cS" x="254" y="216">How do I change my address?</text>
+        <text class="f5cS" x="254" y="236">Where can I find my number?</text>
+        <text class="f5cA" x="254" y="258">a fine continuation of a form</text>
+        <text class="f5cS" x="574" y="196">You can file a claim online or</text>
+        <text class="f5cS" x="574" y="216">by phone. You will need your</text>
+        <text class="f5cS" x="574" y="236">policy number and the date.</text>
+        <text class="f5cB" x="574" y="258">a fine continuation of a chat</text>
+        <text class="f5cN" x="30" y="308">Both replies are constructed illustrations. The arrows are real: InstructGPT, 2022, describes this second stage step by step.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the same machine and the same loop; the second stage changes what kind of text it continues with</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>The second training<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In March 2022 OpenAI described how it turned GPT-3 into something that follows instructions. People wrote examples of good answers and the model was trained on those. Then people ranked several replies to the same request, and the model was adjusted towards the ones they preferred. Raters liked the output of a 1.3-billion-parameter model treated this way better than that of the untreated 175-billion-parameter original.</p>
+        <p>How such training is done, and how reasoning models go further, is a subject of its own. For tonight the names are enough: a <strong>base model</strong> continues text, an <strong>assistant</strong> has been trained to behave like someone helping you.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>Politeness, structure and willingness to answer all come largely from the second training. If raters tend to prefer a complete, confident answer to "I am not sure", the model learns that too. When the Inkwell assistant answers a question about a clause it has never seen, in a warm tone and a tidy list, both trainings are doing what they were built for.</p>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What it has not read<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Everything after the date its training text ends, everything private, and everything in a language or field that was thin in the pile. Your documents are not in there unless someone put them on the public internet. Adjusting a model's own numbers on your data is possible and is covered in <a href="https://phoebefu6.github.io/learn-fine-tuning-slm-with-phoebe/">the fine-tuning course</a>; most organisations get further, faster, by letting the model read the documents at the moment of the question.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Be the stack</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Three rows of three people. Each column owns one word and one card. Rows work in turn, from the front to the back, and cards are only ever added to.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The stack game: three layers of people. Layer 1 passes notes up after reading their neighbours; layer 2 reads layer 1&#x27;s notes; layer 3 writes the final guess. Each person keeps one card and only adds to it.">
+        <defs>
+          <filter id="f5dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f5dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f5dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f5dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f5dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f5dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f5dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f5dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="60" y="152" width="130" height="28" rx="6" fill="#FFFFFF" transform="rotate(0.7 125 166)" stroke="#725BE6"/>
+          <rect x="210" y="152" width="130" height="28" rx="6" fill="#FFFFFF" transform="rotate(-0.7 275 166)" stroke="#725BE6"/>
+          <rect x="360" y="152" width="130" height="28" rx="6" fill="#FFFFFF" transform="rotate(0.7 425 166)" stroke="#725BE6"/>
+          <rect x="60" y="100" width="130" height="28" rx="6" fill="#F4F2FF" transform="rotate(-0.7 125 114)" stroke="#725BE6"/>
+          <rect x="210" y="100" width="130" height="28" rx="6" fill="#F4F2FF" transform="rotate(0.7 275 114)" stroke="#725BE6"/>
+          <rect x="360" y="100" width="130" height="28" rx="6" fill="#F4F2FF" transform="rotate(-0.7 425 114)" stroke="#725BE6"/>
+          <rect x="60" y="48" width="130" height="28" rx="6" fill="#C7BDFB" transform="rotate(0.7 125 62)" stroke="#725BE6"/>
+          <rect x="210" y="48" width="130" height="28" rx="6" fill="#C7BDFB" transform="rotate(-0.7 275 62)" stroke="#725BE6"/>
+          <rect x="360" y="48" width="130" height="28" rx="6" fill="#C7BDFB" transform="rotate(0.7 425 62)" stroke="#725BE6"/>
+          <path d="M125 149 L125 133" marker-end="url(#f5dAr)"/>
+          <path d="M275 149 L275 133" marker-end="url(#f5dAr)"/>
+          <path d="M425 149 L425 133" marker-end="url(#f5dAr)"/>
+          <path d="M125 97 L125 81" marker-end="url(#f5dAr)"/>
+          <path d="M275 97 L275 81" marker-end="url(#f5dAr)"/>
+          <path d="M425 97 L425 81" marker-end="url(#f5dAr)"/>
+          <rect x="600" y="60" width="230" height="110" rx="9" fill="#FEF0F5" transform="rotate(0.4 715 115)" stroke="#5E1139"/>
+        </g>
+        <text class="f5dH" x="60" y="34">THREE ROUNDS, ONE CARD PER WORD</text>
+        <text class="f5dL" x="125" y="171" text-anchor="middle">cover</text>
+        <text class="f5dL" x="275" y="171" text-anchor="middle">during</text>
+        <text class="f5dL" x="425" y="171" text-anchor="middle">repairs</text>
+        <text class="f5dS" x="125" y="118" text-anchor="middle">+ who is near?</text>
+        <text class="f5dS" x="275" y="118" text-anchor="middle">+ who is near?</text>
+        <text class="f5dS" x="425" y="118" text-anchor="middle">+ who is near?</text>
+        <text class="f5dL" x="125" y="66" text-anchor="middle">+ so it means ...</text>
+        <text class="f5dL" x="275" y="66" text-anchor="middle">+ so it means ...</text>
+        <text class="f5dL" x="425" y="66" text-anchor="middle">+ so it means ...</text>
+        <text class="f5dB" x="616" y="86">the card for "repairs"</text>
+        <text class="f5dL" x="616" y="108">repairs</text>
+        <text class="f5dL" x="616" y="128">+ after "cover", "during"</text>
+        <text class="f5dL" x="616" y="148">+ so: insurance, not a lid</text>
+        <text class="f5dN" x="30" y="212">Rounds 1 and 3 use the same rules. What changes is what is already written on the cards when the round begins.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every card keeps its first line; each layer adds one more</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Give out the words.</strong> The front row writes one word each at the top of a card.</p>
+        <div class="prompt-box good"><span class="label">★ A sentence with a trap</span>cover   during   repairs</div>
+      </div>
+      <div class="step">
+        <p><strong>Round one, gather.</strong> Each person may look at the cards of the people to their left, and adds one line: which word near me matters? Pass the card back a row.</p>
+      </div>
+      <div class="step">
+        <p><strong>Round two, react.</strong> The second row works alone, no looking sideways. Given what is on the card, add one line: so it probably means ...</p>
+      </div>
+      <div class="step">
+        <p><strong>Round three, gather again.</strong> The third row looks left once more, now at cards with three lines on them. Then the last person says the next word of the sentence and gives odds for two others.</p>
+        <div class="prompt-box good"><span class="label">★ The finished card</span>cover
++ first word, nothing to my left
++ could be insurance, could be a lid
++ (cannot see "repairs": it comes later)</div>
+      </div>
+      <div class="step">
+        <p><strong>Discuss the first card.</strong> "Cover" could never see "repairs", because the mask forbids it. Which card ended up holding the answer to what "cover" means? Usually the last one.</p>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Notice who had the hard job.</strong> The person with the last word gathered from everyone. In a real model too, the odds for the next token are read off the last position.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 6</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Draw the machine from memory:</strong> tokens, places, block times N, odds. Show it to someone who was not here.</li>
+      <li><strong>Look up one model your organisation uses</strong> and write down its training cutoff, as its provider states it. Re-check before you quote it; these pages change.</li>
+      <li><strong>Ask an assistant to continue a document</strong> rather than answer a question. Describe how the behaviour differs.</li>
+      <li><strong>Collect one wrong answer</strong> an assistant gave you or a colleague, with the exact question. Session 6 takes it apart.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Foundations session 5 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">1 · Inside a block, what is the difference between attention and the MLP?</p>
+      <button class="qopt" type="button">A · Attention moves information between words; the MLP works on each word by itself</button>
+      <button class="qopt" type="button">B · Attention is for training and the MLP is for use</button>
+      <button class="qopt" type="button">C · The MLP checks attention for mistakes</button>
+      <button class="qopt" type="button">D · There is no difference</button>
+      <p class="qwhy">Gather, then react. In GPT-2 small the MLPs hold 45.5 percent of the numbers and attention 22.8 percent.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · A vendor says its model is better because it has twice the parameters. What does the Chinchilla result suggest you ask?</p>
+      <button class="qopt" type="button">A · Whether it has four times the heads</button>
+      <button class="qopt" type="button">B · Nothing, more parameters is always better</button>
+      <button class="qopt" type="button">C · Whether the parameters are encrypted</button>
+      <button class="qopt" type="button">D · How much text it was trained on, and what was done afterwards</button>
+      <p class="qwhy">A 70-billion-parameter model beat a 280-billion-parameter one with a similar computing budget because it had read about four times more text.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">3 · You type a question into a base model and it replies with four more questions. Why?</p>
+      <button class="qopt" type="button">A · It is broken</button>
+      <button class="qopt" type="button">B · It continues documents, and lists of questions are common documents</button>
+      <button class="qopt" type="button">C · It did not understand English</button>
+      <button class="qopt" type="button">D · The temperature is zero</button>
+      <p class="qwhy">A base model was trained only to continue text. Answering helpfully is a behaviour added by the second training.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The block: attention, then a feed-forward network, stacked</span><span class="note">Vaswani et al., 2017, section 3.1, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">124,439,808 numbers and their shares</span><span class="note">Counted from OpenAI's published GPT-2 configuration in Builder session 6</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Scaling and Chinchilla</span><span class="note">Kaplan et al., 2020, abstract; Hoffmann et al., 2022, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Instruction training and the 1.3 against 175 billion comparison</span><span class="note">Ouyang et al., "Training language models to follow instructions with human feedback", 2022, abstract</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Raters may reward confident answers</span><span class="note">A plausible mechanism argued in Kalai et al., 2025; session 6 looks at the evidence</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The two replies in the figure and the Inkwell story</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Foundations session 5 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Block</b><span>Attention gathers between words. The MLP reacts, one word at a time.</span></div>
+      <div class="cheat-item"><b>Stack</b><span>12 blocks in GPT-2 small. Notes are added to, never wiped.</span></div>
+      <div class="cheat-item"><b>Parameter</b><span>One adjustable number. Frozen after training.</span></div>
+      <div class="cheat-item"><b>Size is not rank</b><span>Chinchilla: 70 billion, better fed, beat 280 billion.</span></div>
+      <div class="cheat-item"><b>Pretraining</b><span>Guess the next token, over a mountain of text.</span></div>
+      <div class="cheat-item"><b>Assistant</b><span>A base model trained again on examples and preferences.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>We now have every part of the machine. Session 6 brings back the clause that does not exist and asks each part in turn: was it you?</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Foundations session 5 of 6 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="f4-looking-back.html">← Prev: Looking back: attention</a> &nbsp;·&nbsp; <a href="f6-why-it-is-confidently-wrong.html">Next: Why it is confidently wrong →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Foundations session 6 of 6. One invented policy clause traced through every part of the machine: why false answers sound the same as true ones, what a model cannot see, and a short checking card for your team.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Why it is confidently wrong - learn how llms work with phoebe">
+<meta property="og:description" content="Foundations session 6 of 6. One invented policy clause traced through every part of the machine: why false answers sound the same as true ones, what a model cannot see, and a short checking card for your team.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/f6-why-it-is-confidently-wrong.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Why it is confidently wrong - learn how llms work with phoebe">
+<meta name="twitter:description" content="Foundations session 6 of 6. One invented policy clause traced through every part of the machine: why false answers sound the same as true ones, what a model cannot see, and a short checking card for your team.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Foundations session 6 · Why it is confidently wrong - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Foundations session 6 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Foundations track · Session 6 of 6</div>
+    <h1>Why it is <span class="accent">confidently</span> wrong</h1>
+    <p class="sub">We come back to the sentence we started with: "Yes, clause 14.3 covers temporary accommodation." The policy ends at clause 12. Tonight we question every part of the machine about it, and arrive at an answer that is more useful than "AI makes things up": nothing malfunctioned, no part was responsible for checking, and that tells you exactly where to put the check.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Everyone who uses an assistant at work</span>
+      <span class="chip audience">People who set the rules for its use</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · The trace, the tone, the blind spots</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: your checking card</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">The word people use is hallucination: output that is fluent, plausible and false. It is an unfortunate word, because it suggests an illness, as if the model had normally been checking and briefly stopped. Five sessions have shown there is no such checking to stop. Producing a plausible continuation is the job. Often the plausible one is also the true one, and that is a fact about the text, not about the machine.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A checking card with four questions, tested on a real reply from your own work, and three sentences to say to your team tomorrow morning.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the trace</span>
+      <h2>Five parts, one false clause</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Take the reply apart and ask of every piece where it came from. Each part of the machine has a good explanation. None of them ever had the policy.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 370" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Inkwell answer traced through the machine. The reply reads: Yes, clause 14.3 covers temporary accommodation. Five callouts. Loop: something always comes next. Pieces: 14.3 was built one digit at a time. Training text: insurance letters cite clauses. Looking back: it read hotel and kitchen in the question, but there was no policy to read. Second training: a helpful tone, answer first.">
+        <defs>
+          <filter id="f6aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f6aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f6aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f6aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f6aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f6aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f6aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f6aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="130" y="150" width="620" height="52" rx="10" fill="#FFFFFF" transform="rotate(-0.2 440 176)"/>
+          <rect x="206" y="160" width="104" height="32" rx="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="30" y="40" width="250" height="74" rx="9" fill="#F4F2FF" transform="rotate(-0.4 155 77)" stroke="#725BE6"/>
+          <rect x="316" y="40" width="250" height="74" rx="9" fill="#F4F2FF" transform="rotate(0.4 441 77)" stroke="#725BE6"/>
+          <rect x="602" y="40" width="250" height="74" rx="9" fill="#F4F2FF" transform="rotate(-0.3 727 77)" stroke="#725BE6"/>
+          <rect x="120" y="250" width="250" height="74" rx="9" fill="#F4F2FF" transform="rotate(0.4 245 287)" stroke="#725BE6"/>
+          <rect x="510" y="250" width="250" height="74" rx="9" fill="#FEF0F5" transform="rotate(-0.4 635 287)" stroke="#5E1139"/>
+          <path d="M155 118 L170 144" marker-end="url(#f6aAr)"/>
+          <path d="M400 118 L300 154" marker-end="url(#f6aAr)"/>
+          <path d="M727 118 L650 146" marker-end="url(#f6aAr)"/>
+          <path d="M245 246 L262 210" marker-end="url(#f6aAr)"/>
+          <path d="M635 246 L600 210" marker-end="url(#f6aAr)" stroke="#5E1139"/>
+        </g>
+        <text class="f6aL" x="148" y="181">Yes,</text>
+        <text class="f6aB" x="258" y="181" text-anchor="middle">clause 14.3</text>
+        <text class="f6aL" x="324" y="181">covers temporary accommodation while your kitchen is repaired.</text>
+        <text class="f6aH" x="44" y="64">The second training</text>
+        <text class="f6aS" x="44" y="84">taught a helpful tone and to</text>
+        <text class="f6aS" x="44" y="102">lead with the answer</text>
+        <text class="f6aH" x="330" y="64">The pieces</text>
+        <text class="f6aS" x="330" y="84">1, then 4, then a dot, then 3:</text>
+        <text class="f6aS" x="330" y="102">each fitted the one before</text>
+        <text class="f6aH" x="616" y="64">The first training</text>
+        <text class="f6aS" x="616" y="84">insurance letters cite clauses,</text>
+        <text class="f6aS" x="616" y="102">so a clause was the likely shape</text>
+        <text class="f6aH" x="134" y="274">The loop</text>
+        <text class="f6aS" x="134" y="294">something always comes next;</text>
+        <text class="f6aS" x="134" y="312">"no such clause" is not a default</text>
+        <text class="f6aB" x="524" y="274">Looking back</text>
+        <text class="f6aB" x="524" y="294">it read the question closely; the</text>
+        <text class="f6aB" x="524" y="312">policy was never in front of it</text>
+        <text class="f6aN" x="30" y="354">Constructed Inkwell example. The customer's policy ends at clause 12. Only the pink box points to a cheap fix.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - no single part failed; each did its job, and none of the jobs was checking</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the trace<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The <strong>loop</strong> had to continue. The <strong>first training</strong> made a clause number the likely shape of an answer to this kind of question. The <strong>pieces</strong> let a precise-looking number be made one digit at a time. The <strong>second training</strong> put "Yes" at the front, and from then on every piece fitted a yes.</p>
+        <p>The fifth is different. <strong>Looking back</strong> worked perfectly: it read "hotel", "kitchen" and "repaired" in the question. It can only read what is there, and the policy was not. That is the part you can change this afternoon, by putting the document in front of the model. It does not remove the risk. It gives the likely continuation a chance to be the true one.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why would training leave this in?<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In September 2025 Adam Kalai and colleagues argued that two pressures do it. During the first training, facts that appear once or never cannot be told apart from plausible falsehoods by their pattern, so some errors are statistically expected. Afterwards, most tests that models are ranked on give a point for a right answer and nothing for "I don't know", so guessing pays, as it does for a student in an exam with no penalty. Their proposed remedy is to change the scoring.</p>
+        <p>It is an argument by researchers, three of them at OpenAI, about how incentives shape models. It fits what we have built here, and it is not the last word.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers confidence</span>
+      <h2>The tone is not a signal</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">People leak doubt: they hesitate, soften, look away. We are used to reading that. A model's tone was learned from finished, edited text, and it is the same whether the fact behind it was seen countless times or never.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two axes. Across: is the true answer in the text the model learned from or was given? Up: how sure does it sound? Sounding sure is high in all cases. Common fact, in the text: sure and right. Rare private fact, not in the text: sure and wrong. The third corner: said I do not know because it was trained or told to.">
+        <defs>
+          <filter id="f6bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f6bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f6bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f6bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f6bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f6bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f6bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="110" y="46" width="330" height="100" rx="10" fill="#F4F2FF" transform="rotate(-0.2 275 96)" stroke="#725BE6"/>
+          <rect x="470" y="46" width="330" height="100" rx="10" fill="#F7A8C4" transform="rotate(0.2 635 96)" stroke="#5E1139"/>
+          <rect x="110" y="166" width="330" height="86" rx="10" fill="#FFFFFF" transform="rotate(0.2 275 209)" stroke="#CBC6E0" stroke-dasharray="5 4"/>
+          <rect x="470" y="166" width="330" height="86" rx="10" fill="#FFFFFF" transform="rotate(-0.2 635 209)"/>
+        </g>
+        <text class="f6bA" x="30" y="92">sounds</text>
+        <text class="f6bA" x="30" y="108">sure</text>
+        <text class="f6bA" x="30" y="206">says it is</text>
+        <text class="f6bA" x="30" y="222">not sure</text>
+        <text class="f6bH" x="126" y="72">Sure and right</text>
+        <text class="f6bS" x="126" y="94">The capital of France.</text>
+        <text class="f6bS" x="126" y="112">Written down very often, in agreement.</text>
+        <text class="f6bB" x="486" y="72">Sure and wrong</text>
+        <text class="f6bB" x="486" y="94">Clause 14.3 of one customer's policy.</text>
+        <text class="f6bB" x="486" y="112">Never seen, but easy to sound right about.</text>
+        <text class="f6bH" x="126" y="192">Overcautious</text>
+        <text class="f6bS" x="126" y="214">Declines something it could have answered.</text>
+        <text class="f6bH" x="486" y="192">Honest</text>
+        <text class="f6bS" x="486" y="214">"I cannot see your policy wording."</text>
+        <text class="f6bS" x="486" y="232">Has to be trained for, or asked for.</text>
+        <text class="f6bA" x="275" y="276" text-anchor="middle">the answer was in what it read</text>
+        <text class="f6bA" x="635" y="276" text-anchor="middle">the answer was not in what it read</text>
+        <text class="f6bN" x="30" y="312">The move that helps is from right to left: put the answer in front of it. The move from top to bottom only makes it quieter.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the tone is the same in both top corners, so the tone cannot be your test</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>Two Inkwell replies, side by side. "Claims must be filed within 30 days." "Clause 14.3 covers temporary accommodation." One of them was copied from a page the assistant had been given, one was not. Read them again: nothing in the wording tells you which. Only the source does.</p>
+    </div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Can it know that it does not know?<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Partly. In March 2025 Anthropic researchers traced this in one of their own models. For questions about people, they found features that lean towards declining by default, and others that switch the declining off when a name is recognised. Some false answers happened when a name was familiar enough to switch it off, although little was known about the person. They describe this as part of the story, on selected examples.</p>
+        <p>So an assistant saying "I am not sure" does carry information. An assistant not saying it carries much less. Asking for a source helps only if you then open it, since a source can be invented by the same loop.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers what it cannot see</span>
+      <h2>The calendar, the length, the position</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">Three limits explain most cases where a fact was missing, and each has a different remedy.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Three limits of what the model can see. The training text ends at a date; anything later is unknown. The context window is a fixed length; what does not fit is not read. And inside a long context, facts at the beginning and end are used more reliably than facts in the middle.">
+        <defs>
+          <filter id="f6cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="f6cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+        </defs>
+        <style>
+          .f6cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f6cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f6cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f6cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f6cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f6cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="250" height="60" rx="8" fill="url(#f6cHc)" transform="rotate(-0.3 155 86)"/>
+          <path d="M284 46 L284 126" stroke="#5E1139" stroke-width="3"/>
+          <rect x="294" y="56" width="116" height="60" rx="8" fill="#FFFFFF" transform="rotate(0.3 352 86)" stroke="#CBC6E0" stroke-dasharray="5 4"/>
+          <rect x="470" y="56" width="260" height="60" rx="8" fill="#F4F2FF" transform="rotate(0.2 600 86)" stroke="#725BE6"/>
+          <rect x="740" y="56" width="110" height="60" rx="8" fill="#FFFFFF" transform="rotate(-0.3 795 86)" stroke="#CBC6E0" stroke-dasharray="5 4"/>
+          <path d="M60 178 C160 236 260 246 430 246 C600 246 700 236 800 178" stroke="#725BE6" stroke-width="3"/>
+          <circle cx="60" cy="178" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="430" cy="246" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="800" cy="178" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+        </g>
+        <text class="f6cH" x="30" y="40">1 · THE CALENDAR</text>
+        <rect x="44" y="74" width="160" height="24" rx="4" fill="#FFFFFF"/>
+        <text class="f6cL" x="52" y="91">text it learned from</text>
+        <text class="f6cS" x="308" y="91">after: unknown</text>
+        <text class="f6cH" x="470" y="40">2 · THE LENGTH</text>
+        <text class="f6cL" x="484" y="91">what fits in the window</text>
+        <text class="f6cS" x="752" y="91">not read</text>
+        <text class="f6cH" x="30" y="156">3 · THE POSITION</text>
+        <text class="f6cB" x="76" y="182">start: used well</text>
+        <text class="f6cB" x="430" y="230" text-anchor="middle">middle: used less reliably</text>
+        <text class="f6cB" x="784" y="182" text-anchor="end">end: used well</text>
+        <text class="f6cN" x="30" y="290">Panel 3 is a sketch of the pattern Liu and colleagues reported in 2023; it has no scale. Test the model and the length you use.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a fact can be missing because of the calendar, the length, or the position</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Three limits, three remedies<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <strong>The calendar.</strong> The training text stops at a date. Later events are unknown unless the product searches for them. Remedy: give it the current document, and say today's date.
+        <strong>The length.</strong> There is a maximum number of tokens the model can look back over, the context window. GPT-2 had 1,024; current products advertise hundreds of thousands or more, and the figures change by the month, so check before you quote one. What falls outside was not read, and you may not be told. Remedy: send the relevant pages, not the whole archive.
+        <strong>The position.</strong> Nelson Liu and colleagues found in 2023 that the models they tested used information at the start and end of a long input better than the same information in the middle. Models have changed since. Remedy: put what matters first or last, and test with your own documents.
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>And randomness<span class="mini">1 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Even with everything in view, the pick can go differently. If a question matters, ask it more than once. Disagreement is a warning. Agreement is not proof, because a wrong favourite wins every time.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Build your checking card</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Bring a real reply from your work, the one you collected after session 5 if you have it. The card takes ten minutes to write and half a minute to use.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The checking card. Four questions in order: which words state a fact? was the source in front of it? where can I check it? what happens if it is wrong? The outcome is one of three: use it, check it first, or do not ask a model for this.">
+        <defs>
+          <filter id="f6dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f6dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f6dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f6dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f6dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f6dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f6dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="56" width="136" height="70" rx="8" fill="#F4F2FF" transform="rotate(0.6 98 91)" stroke="#725BE6"/>
+          <rect x="192" y="56" width="136" height="70" rx="8" fill="#F7A8C4" transform="rotate(-0.6 260 91)" stroke="#5E1139"/>
+          <rect x="354" y="56" width="136" height="70" rx="8" fill="#F4F2FF" transform="rotate(0.6 422 91)" stroke="#725BE6"/>
+          <rect x="516" y="56" width="136" height="70" rx="8" fill="#F4F2FF" transform="rotate(-0.6 584 91)" stroke="#725BE6"/>
+          <path d="M169 91 L187 91" marker-end="url(#f6dAr)"/>
+          <path d="M331 91 L349 91" marker-end="url(#f6dAr)"/>
+          <path d="M493 91 L511 91" marker-end="url(#f6dAr)"/>
+          <path d="M656 91 L692 64" marker-end="url(#f6dAr)"/>
+          <path d="M656 91 L692 91" marker-end="url(#f6dAr)"/>
+          <path d="M656 91 L692 120" marker-end="url(#f6dAr)"/>
+          <rect x="698" y="50" width="156" height="24" rx="5" fill="#FFFFFF"/>
+          <rect x="698" y="80" width="156" height="24" rx="5" fill="#FFFFFF"/>
+          <rect x="698" y="110" width="156" height="24" rx="5" fill="#FFFFFF"/>
+        </g>
+        <text class="f6dH" x="30" y="36">THE CHECKING CARD</text>
+        <text class="f6dH" x="42" y="84">Which words</text>
+        <text class="f6dB" x="204" y="84">Was the source</text>
+        <text class="f6dH" x="366" y="84">Where can I</text>
+        <text class="f6dH" x="528" y="84">What if it is</text>
+        <text class="f6dL" x="42" y="104">state a fact?</text>
+        <text class="f6dB" x="204" y="104">in front of it?</text>
+        <text class="f6dL" x="366" y="104">check it?</text>
+        <text class="f6dL" x="528" y="104">wrong?</text>
+        <text class="f6dL" x="710" y="66">use it</text>
+        <text class="f6dL" x="710" y="96">check it first</text>
+        <text class="f6dL" x="710" y="126">ask something else</text>
+        <text class="f6dN" x="30" y="172">Question 2 does most of the work. If the source was not in the context, the fact came from somewhere you cannot see.</text>
+        <text class="f6dN" x="30" y="194">Question 4 sets the effort: a birthday rhyme and a claim refusal do not deserve the same checking.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - four questions, half a minute, before anything leaves your hands</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Underline the facts.</strong> Names, numbers, dates, clauses, quotations, anything that is either true or false outside this conversation.</p>
+      </div>
+      <div class="step">
+        <p><strong>Ask of each: was the source in front of it?</strong> Mark it S if the document was in the chat or a search result was shown, and N if not.</p>
+        <div class="prompt-box good"><span class="label">★ The Inkwell reply, marked</span>Yes, [clause 14.3] N covers [temporary accommodation] N
+while your [kitchen is being repaired] S (the customer said so).</div>
+      </div>
+      <div class="step">
+        <p><strong>Name the part of the machine for every N.</strong> Loop, pieces, first training, second training, calendar, length or position. More than one is allowed.</p>
+      </div>
+      <div class="step">
+        <p><strong>Rewrite the request so that the N's become S's.</strong> Paste the wording, ask for the clause to be quoted, and give permission to find nothing.</p>
+        <div class="prompt-box good"><span class="label">★ The same question, with something to read</span>Here is the full policy wording: [paste].
+Does it cover a hotel while the kitchen is repaired?
+Quote the clause you rely on, word for word.
+If no clause covers it, say so.</div>
+      </div>
+      <div class="step">
+        <p><strong>Check the quotation against the document yourself.</strong> Then write your team's version of the card: which kinds of reply may be used as they are, which must be checked, and which should not be asked for.</p>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">Rules that do not work</span>"Do not hallucinate."      (there is no switch to turn off)
+"Only answer if you are sure."   (the tone will be sure either way)
+"Set the temperature to zero."   (the same mistake, every time)</div>
+
+    <div class="callout tip">
+      <p><strong>Three sentences for tomorrow.</strong> It guesses the next piece of text; it does not look things up unless we give it something to read. It sounds the same when it is right and when it is wrong. So we check facts, not tone, and we check them in the source.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>After the last session</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Use the card for one week</strong> on every reply you send on to someone else. Count the N's.</li>
+      <li><strong>Take one N you found</strong> and redo the request with the source included. Compare.</li>
+      <li><strong>Agree with your team on three kinds of question</strong> that should not go to an assistant without a document attached.</li>
+      <li><strong>If you want to see the machine from the inside,</strong> open Builder session 1. It starts with a pencil and an index card.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Foundations session 6 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · In the Inkwell trace, which part offers the cheapest fix?</p>
+      <button class="qopt" type="button">A · Replacing the tokenizer</button>
+      <button class="qopt" type="button">B · Setting the temperature to zero</button>
+      <button class="qopt" type="button">C · Putting the policy wording where the model can look back at it</button>
+      <button class="qopt" type="button">D · Training a new model</button>
+      <p class="qwhy">Attention can only read what is in the context. The policy was not there. Adding it does not guarantee a true answer, so the quoted clause still has to be checked.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · An assistant answers in a firm, precise tone. What does the tone tell you about whether it is right?</p>
+      <button class="qopt" type="button">A · Very little; the tone is learned separately from the facts</button>
+      <button class="qopt" type="button">B · It is probably right</button>
+      <button class="qopt" type="button">C · It has checked a source</button>
+      <button class="qopt" type="button">D · The temperature is low</button>
+      <p class="qwhy">Style comes from the text and the preferences it was trained on. It is the same over a well-known fact and an invented clause.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · Which situation fits the "position" limit?</p>
+      <button class="qopt" type="button">A · The law changed last week</button>
+      <button class="qopt" type="button">B · The file was too long and the end was cut off</button>
+      <button class="qopt" type="button">C · Two runs gave different answers</button>
+      <button class="qopt" type="button">D · The key paragraph was in the middle of a long input and was not used</button>
+      <p class="qwhy">The first is the calendar, the second is the length, the third is the pick. Findings on position are from 2023 models, so test yours.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Two pressures behind hallucination</span><span class="note">Kalai, Nachum, Vempala and Zhang, "Why Language Models Hallucinate", 2025, abstract read at source; an argument, taught as one</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Lost in the middle</span><span class="note">Liu et al., 2023, abstract read at source; re-verify on current models</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Declining by default, and the misfire</span><span class="note">Lindsey et al., "On the Biology of a Large Language Model", 2025, read at source; selected examples in one model</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">GPT-2's window of 1,024 tokens</span><span class="note">OpenAI's published configuration</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Current window sizes</span><span class="note">Fast moving; check the provider's page on the day</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Inkwell, its policy and both replies</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Foundations session 6 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Hallucination</b><span>Plausible continuation that happens to be false. Not a malfunction.</span></div>
+      <div class="cheat-item"><b>The trace</b><span>Loop, pieces, two trainings, looking back. None of them checks.</span></div>
+      <div class="cheat-item"><b>Tone</b><span>Equally sure when right and wrong. Not a signal.</span></div>
+      <div class="cheat-item"><b>Three blind spots</b><span>The calendar, the length, the position.</span></div>
+      <div class="cheat-item"><b>Best move</b><span>Put the source in front of it, ask for the quotation.</span></div>
+      <div class="cheat-item"><b>Then</b><span>Open the source yourself. Half a minute.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Where next</span>
+    <p>That completes the Foundations track. The Builder track makes the same machine by hand, from a table on an index card to a working attention bench. If your next question is how to give a model your documents, go to <a href="https://phoebefu6.github.io/learn-rag-with-phoebe/">the RAG course</a>; if it is how to ask well, <a href="https://phoebefu6.github.io/learn-prompt-engineering-with-phoebe/">the prompt engineering course</a>; and if you wonder how machines predict the state of a warehouse or a road in place of the next word, <a href="https://phoebefu6.github.io/learn-world-models-with-phoebe/">the world models course</a>.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Foundations session 6 of 6 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="f5-stack-it-and-scale-it.html">← Prev: Stack it and scale it</a> &nbsp;·&nbsp; <a href="../index.html">Course home</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

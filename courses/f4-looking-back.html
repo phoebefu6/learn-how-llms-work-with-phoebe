@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Foundations session 4 of 6. Attention without code: each word takes a weighted look at the words before it. Real weights from a small model in the page, the mask that hides the future, and what different heads look for.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Looking back: attention - learn how llms work with phoebe">
+<meta property="og:description" content="Foundations session 4 of 6. Attention without code: each word takes a weighted look at the words before it. Real weights from a small model in the page, the mask that hides the future, and what different heads look for.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/f4-looking-back.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Looking back: attention - learn how llms work with phoebe">
+<meta name="twitter:description" content="Foundations session 4 of 6. Attention without code: each word takes a weighted look at the words before it. Real weights from a small model in the page, the mask that hides the future, and what different heads look for.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Foundations session 4 · Looking back: attention - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Foundations session 4 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Foundations track · Session 4 of 6</div>
+    <h1>Looking back: <span class="accent">attention</span></h1>
+    <p class="sub">"Bank" is a river's edge or a money house, and one fixed position on a map of meaning cannot be both. The fix is the idea that gave modern language models their power: before each word is used, it looks back over the words in front of it and takes a little from each, in unequal shares. Tonight you see those shares, in a real small model running in the page.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Core</span>
+      <span class="chip audience">Everyone who uses an assistant at work</span>
+      <span class="chip audience">No code, one live tool</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Look back, not ahead, many ways</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: read the map</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Session 3 ended with a problem: every token starts at one fixed place, whatever sentence it is in. When the Inkwell assistant read a customer's question about "cover" while the kitchen is repaired, something had to tell it this was insurance cover and not a pan lid. That something is attention. It is also why the words you put in front of a model change what comes out, and why a wrong word early on keeps being read all the way to the end.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The skill of reading an attention map: which row, which column, what a dark cell means, and what it does not. And one sentence for a colleague: "each word is rebuilt from the words before it, in shares the model works out on the spot."</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers attention weights</span>
+      <h2>Each word takes shares of the words before it</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">For every word, the model works out how relevant each earlier word is, turns those scores into shares that add up to 1, and blends the words in those proportions. The blend is what the next stage works with. The shares are not stored anywhere; they are worked out fresh for each sentence.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The last word of he went from the river to the bank looks back at all eight words. Real weights: he 0.07, went 0.12, from 0.10, the 0.10, river 0.29, to 0.04, the 0.11, bank itself 0.17. The heaviest line goes to river.">
+        <defs>
+          <filter id="f4aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="45" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f4aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f4aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f4aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f4aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f4aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f4aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="200" width="92" height="36" rx="7" fill="#FFFFFF" transform="rotate(0.5 76 218)"/>
+          <rect x="134" y="200" width="92" height="36" rx="7" fill="#FFFFFF" transform="rotate(-0.5 180 218)"/>
+          <rect x="238" y="200" width="92" height="36" rx="7" fill="#FFFFFF" transform="rotate(0.5 284 218)"/>
+          <rect x="342" y="200" width="92" height="36" rx="7" fill="#FFFFFF" transform="rotate(-0.5 388 218)"/>
+          <rect x="446" y="200" width="92" height="36" rx="7" fill="#F7A8C4" transform="rotate(0.5 492 218)" stroke="#5E1139"/>
+          <rect x="550" y="200" width="92" height="36" rx="7" fill="#FFFFFF" transform="rotate(-0.5 596 218)"/>
+          <rect x="654" y="200" width="92" height="36" rx="7" fill="#FFFFFF" transform="rotate(0.5 700 218)"/>
+          <rect x="758" y="200" width="92" height="36" rx="7" fill="#F7A8C4" transform="rotate(-0.5 804 218)" stroke="#5E1139"/>
+          <path d="M804 194 C804 70 76 70 76 194" stroke="#725BE6" stroke-width="3.0"/>
+          <path d="M804 194 C804 79 180 79 180 194" stroke="#725BE6" stroke-width="4.4"/>
+          <path d="M804 194 C804 88 284 88 284 194" stroke="#725BE6" stroke-width="3.8"/>
+          <path d="M804 194 C804 97 388 97 388 194" stroke="#725BE6" stroke-width="3.8"/>
+          <path d="M804 194 C804 106 492 106 492 194" stroke="#5E1139" stroke-width="9.1"/>
+          <path d="M804 194 C804 115 596 115 596 194" stroke="#725BE6" stroke-width="2.1"/>
+          <path d="M804 194 C804 124 700 124 700 194" stroke="#725BE6" stroke-width="4.1"/>
+        </g>
+        <text class="f4aH" x="30" y="30">WHERE "BANK" LOOKS · one head of the bench model</text>
+        <text class="f4aL" x="76" y="223" text-anchor="middle">he</text>
+        <text class="f4aL" x="180" y="223" text-anchor="middle">went</text>
+        <text class="f4aL" x="284" y="223" text-anchor="middle">from</text>
+        <text class="f4aL" x="388" y="223" text-anchor="middle">the</text>
+        <text class="f4aB" x="492" y="223" text-anchor="middle">river</text>
+        <text class="f4aL" x="596" y="223" text-anchor="middle">to</text>
+        <text class="f4aL" x="700" y="223" text-anchor="middle">the</text>
+        <text class="f4aB" x="804" y="223" text-anchor="middle">bank</text>
+        <text class="f4aS" x="76" y="256" text-anchor="middle">0.07</text>
+        <text class="f4aS" x="180" y="256" text-anchor="middle">0.12</text>
+        <text class="f4aS" x="284" y="256" text-anchor="middle">0.10</text>
+        <text class="f4aS" x="388" y="256" text-anchor="middle">0.10</text>
+        <text class="f4aB" x="492" y="256" text-anchor="middle">0.29</text>
+        <text class="f4aS" x="596" y="256" text-anchor="middle">0.04</text>
+        <text class="f4aS" x="700" y="256" text-anchor="middle">0.11</text>
+        <text class="f4aS" x="804" y="256" text-anchor="middle">0.17</text>
+        <text class="f4aN" x="30" y="290">The eight weights add up to 1. The new meaning of "bank" is a blend of all eight words in these proportions.</text>
+        <text class="f4aN" x="30" y="312">Swap "river" for "money" and the same slot gets 0.14.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - line thickness is the real weight: "bank" reads a little of everything and most of "river"</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>How relevance is decided<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Each token carries three things made from its position on the map. A <strong>query</strong>: what am I looking for? A <strong>key</strong>: what do I offer to others who look? And a <strong>value</strong>: what do I hand over if chosen? A query that matches a key well gets a large share, and that share decides how much of the value comes across.</p>
+        <p>Grant Sanderson's 3Blue1Brown lesson uses the picture of a noun asking "are there any adjectives in front of me?". It is a good picture as long as you remember that nobody writes the questions. They are numbers that training arrived at, and most have no such neat wording.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What changed when "river" became "money"<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Same sentence, one word swapped, and the share going to that slot falls from 0.29 to 0.14. The look-back responded to the word that was there.</p>
+        <p>Now the honest part. This tiny model's guess for the next word is a comma in both cases, at 18.5 and 19.0 percent. It looked differently and said the same thing. A larger model has far more places where a different look can turn into a different answer, which is why the example works in the textbooks. Here you can see that the looking and the answering are two separate steps.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the causal mask</span>
+      <h2>Back, never ahead</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">In the kind of model behind today's assistants, a word may look at itself and at everything before it. It may never look at what comes after. The rule is called a causal mask, and it is enforced by giving every later word a share of exactly zero.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The causal mask as a staircase. Rows are the words doing the reading, columns the words being read, for your claim is now closed. Each word may read itself and everything before it; everything after it is blocked. Right: during writing, the later words do not exist yet.">
+        <defs>
+          <filter id="f4bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="52" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f4bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f4bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f4bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f4bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f4bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+          .f4bX { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+        </style>
+        <g filter="url(#f4bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="150" y="60" width="54" height="28" rx="4" fill="#725BE6" stroke="#725BE6"/>
+          <rect x="212" y="60" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="274" y="60" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="336" y="60" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="398" y="60" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="150" y="96" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="212" y="96" width="54" height="28" rx="4" fill="#725BE6" stroke="#725BE6"/>
+          <rect x="274" y="96" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="336" y="96" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="398" y="96" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="150" y="132" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="212" y="132" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="274" y="132" width="54" height="28" rx="4" fill="#725BE6" stroke="#725BE6"/>
+          <rect x="336" y="132" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="398" y="132" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="150" y="168" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="212" y="168" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="274" y="168" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="336" y="168" width="54" height="28" rx="4" fill="#725BE6" stroke="#725BE6"/>
+          <rect x="398" y="168" width="54" height="28" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="150" y="204" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="212" y="204" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="274" y="204" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="336" y="204" width="54" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="398" y="204" width="54" height="28" rx="4" fill="#725BE6" stroke="#725BE6"/>
+          <rect x="520" y="60" width="330" height="172" rx="10" fill="#F4F2FF" transform="rotate(0.3 685 146)" stroke="#725BE6"/>
+        </g>
+        <text class="f4bH" x="30" y="30">WHO MAY READ WHOM</text>
+        <text class="f4bL" x="138" y="79" text-anchor="end">your</text>
+        <text class="f4bL" x="138" y="115" text-anchor="end">claim</text>
+        <text class="f4bL" x="138" y="151" text-anchor="end">is</text>
+        <text class="f4bL" x="138" y="187" text-anchor="end">now</text>
+        <text class="f4bL" x="138" y="223" text-anchor="end">closed</text>
+        <text class="f4bS" x="177" y="52" text-anchor="middle">your</text>
+        <text class="f4bS" x="239" y="52" text-anchor="middle">claim</text>
+        <text class="f4bS" x="301" y="52" text-anchor="middle">is</text>
+        <text class="f4bS" x="363" y="52" text-anchor="middle">now</text>
+        <text class="f4bS" x="425" y="52" text-anchor="middle">closed</text>
+        <text class="f4bH" x="538" y="86">Why the staircase</text>
+        <text class="f4bS" x="538" y="110">Writing: the later words are not there yet.</text>
+        <text class="f4bS" x="538" y="130">Training: they are there, and must be hidden,</text>
+        <text class="f4bS" x="538" y="150">or the model would copy the answer instead</text>
+        <text class="f4bS" x="538" y="170">of learning to predict it.</text>
+        <text class="f4bB" x="538" y="204">Same rule in both, so practice matches use.</text>
+        <text class="f4bX" x="336" y="262" text-anchor="middle">dashed red = blocked</text>
+        <text class="f4bN" x="30" y="300">"is" can read "your" and "claim". It will never know that "closed" was coming.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - each row can only use the cells on or left of the staircase</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>A customer writes three paragraphs and puts the policy number in the last line. While the first paragraph is being read, nothing in it can be adjusted by that number, because it comes later. The reply is written after everything, so it can look back at all of it. This is one mechanical reason that context put before the question can shape how the question is read.</p>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Is everything built this way?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>No. The 2017 paper was about translation, and one half of its design read the whole source sentence in both directions. Models built for classifying and searching text often still do. Assistants are built from the other half, which writes, so the mask is always on. When people say "GPT-style", this is a large part of what they mean.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers many heads</span>
+      <h2>Several looks at once</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">One set of shares can only express one kind of relevance. So each layer does this several times side by side, each with its own questions. One of these is called a head. The 2017 paper used 8 per layer; GPT-2 small has 12 in each of 12 layers.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Four heads of the bench model and what each looks at on average over 40 unseen passages. Layer 1 head 1 looks 10.5 tokens back. Layer 1 head 2 looks 1.6 tokens back. Layer 2 head 4 puts 0.19 of its weight on pronouns, against 0.06 if it looked evenly. Layer 2 head 2 puts 0.18 on little words such as the, against 0.07.">
+        <defs>
+          <filter id="f4cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="59" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f4cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f4cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f4cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f4cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f4cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f4cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f4cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="194" height="196" rx="10" fill="#F4F2FF" transform="rotate(0.4 127 148)" stroke="#725BE6"/>
+          <rect x="240" y="50" width="194" height="196" rx="10" fill="#FFFFFF" transform="rotate(-0.4 337 148)"/>
+          <rect x="450" y="50" width="194" height="196" rx="10" fill="#F4F2FF" transform="rotate(0.4 547 148)" stroke="#725BE6"/>
+          <rect x="660" y="50" width="194" height="196" rx="10" fill="#FFFFFF" transform="rotate(-0.4 757 148)"/>
+          <path d="M200 176 C170 116 80 116 58 170" marker-end="url(#f4cAr)" stroke="#725BE6" stroke-width="2.5"/>
+          <circle cx="200" cy="184" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M414 178 C408 140 388 140 380 172" marker-end="url(#f4cAr)" stroke="#725BE6" stroke-width="2.5"/>
+          <circle cx="414" cy="184" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="480" cy="180" r="15" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="530" cy="180" r="15" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="618" cy="184" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M612 176 C594 134 548 134 534 160" marker-end="url(#f4cAr)" stroke="#725BE6" stroke-width="2.5"/>
+          <rect x="680" y="166" width="34" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="828" cy="184" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M822 176 C800 130 730 130 704 160" marker-end="url(#f4cAr)" stroke="#725BE6" stroke-width="2.5"/>
+        </g>
+        <text class="f4cH" x="30" y="30">FOUR HEADS, FOUR HABITS · measured on 40 unseen passages</text>
+        <text class="f4cH" x="46" y="78">The long look</text>
+        <text class="f4cH" x="256" y="78">The neighbour</text>
+        <text class="f4cH" x="466" y="78">The who</text>
+        <text class="f4cH" x="676" y="78">The little words</text>
+        <text class="f4cS" x="46" y="98">layer 1, head 1</text>
+        <text class="f4cS" x="256" y="98">layer 1, head 2</text>
+        <text class="f4cS" x="466" y="98">layer 2, head 4</text>
+        <text class="f4cS" x="676" y="98">layer 2, head 2</text>
+        <text class="f4cA" x="480" y="184" text-anchor="middle">he</text>
+        <text class="f4cA" x="530" y="184" text-anchor="middle">she</text>
+        <text class="f4cA" x="697" y="183" text-anchor="middle">the</text>
+        <text class="f4cB" x="46" y="220">10.5 tokens back</text>
+        <text class="f4cB" x="256" y="220">1.6 tokens back</text>
+        <text class="f4cB" x="466" y="220">0.19 on pronouns</text>
+        <text class="f4cB" x="676" y="220">0.18 on the, a, his</text>
+        <text class="f4cS" x="46" y="236">on average</text>
+        <text class="f4cS" x="256" y="236">on average</text>
+        <text class="f4cS" x="466" y="236">0.06 if it looked evenly</text>
+        <text class="f4cS" x="676" y="236">0.07 if it looked evenly</text>
+        <text class="f4cN" x="30" y="284">The pink dot is the word doing the reading. The names are ours, given after looking; the numbers are the model's.</text>
+        <text class="f4cN" x="30" y="306">Large models have hundreds of heads, and most do not have a tidy name.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - nobody assigned these jobs; training found them</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What heads turn out to do<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Some have habits you can name. In the bench model one looks far back, one looks next door, one collects pronouns, one collects "the" and "his". Researchers have found clear jobs for some heads in larger models too, including heads that find an earlier copy of the current phrase and look at what followed it. Builder session 5 goes hunting for one of those in this model, and does not find it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What a map does not prove<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>It is easy to look at a dark cell and say "that is why it answered so". The research literature disagrees about how far that goes: one 2019 paper is titled "Attention is not Explanation", and a reply from the same year "Attention is not not Explanation". A safe habit: the map shows where one head read from. To know whether it mattered, take the head away and see what changes. The bench in Builder session 8 lets you do that.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Read a live attention map</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">The tool below is a real transformer, small enough to run in your browser. It was trained on ten old novels, so write to it like a Victorian. Every shade is worked out while you watch.</p>
+
+    <div class="hlw-bench" data-mode="explore" data-head="1.1" data-presets="[[&quot;River, then bank&quot;, &quot;he went from the river to the bank&quot;], [&quot;Money, then bank&quot;, &quot;he went from the money to the bank&quot;], [&quot;On the bank&quot;, &quot;we sat on the bank of the river&quot;], [&quot;Help desk&quot;, &quot;the claim is open and the policy is new&quot;]]"></div>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How to read the heat map. A row is the word doing the reading. A column is the word being read. A dark cell is a large weight. Hatched cells are blocked. The bottom row is the last word, the one whose next word is being guessed.">
+        <defs>
+          <filter id="f4dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="66" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="f4dHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="f4dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f4dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f4dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f4dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f4dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f4dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="120" y="50" width="34" height="24" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="160" y="50" width="34" height="24" rx="4" fill="url(#f4dHc)" stroke="#CBC6E0"/>
+          <rect x="200" y="50" width="34" height="24" rx="4" fill="url(#f4dHc)" stroke="#CBC6E0"/>
+          <rect x="240" y="50" width="34" height="24" rx="4" fill="url(#f4dHc)" stroke="#CBC6E0"/>
+          <rect x="120" y="80" width="34" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="160" y="80" width="34" height="24" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="200" y="80" width="34" height="24" rx="4" fill="url(#f4dHc)" stroke="#CBC6E0"/>
+          <rect x="240" y="80" width="34" height="24" rx="4" fill="url(#f4dHc)" stroke="#CBC6E0"/>
+          <rect x="120" y="110" width="34" height="24" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="160" y="110" width="34" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="200" y="110" width="34" height="24" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="240" y="110" width="34" height="24" rx="4" fill="url(#f4dHc)" stroke="#CBC6E0"/>
+          <rect x="120" y="140" width="34" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="160" y="140" width="34" height="24" rx="4" fill="#35277F" stroke="#725BE6"/>
+          <rect x="200" y="140" width="34" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="240" y="140" width="34" height="24" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <path d="M420 154 L290 154" marker-end="url(#f4dAr)" stroke="#5E1139"/>
+          <path d="M420 38 L206 38" marker-end="url(#f4dAr)" stroke="#5E1139"/>
+          <path d="M420 118 L184 150" marker-end="url(#f4dAr)" stroke="#5E1139"/>
+        </g>
+        <text class="f4dH" x="30" y="22">READING THE MAP</text>
+        <text class="f4dS" x="110" y="158" text-anchor="end">last word</text>
+        <text class="f4dS" x="177" y="43" text-anchor="middle">one word</text>
+        <text class="f4dL" x="430" y="43">column = the word being read</text>
+        <text class="f4dL" x="430" y="122">dark = most of the attention goes here</text>
+        <text class="f4dL" x="430" y="158">row = the word doing the reading</text>
+        <text class="f4dN" x="30" y="200">Hatched = blocked by the mask. Each row adds up to 1, so a dark cell in a row means pale ones beside it.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - start at the bottom row: that is the word about to be continued</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Find the look.</strong> With "River, then bank" loaded, look along the bottom row, the word "bank". Find the darkest cell and read its column. Check it against the bars underneath: river, 0.29.</p>
+      </div>
+      <div class="step">
+        <p><strong>Pin it, then swap one word.</strong> Press "Pin this run, then change a word", then "Money, then bank". The pink outline is where the weights were.</p>
+        <div class="prompt-box good"><span class="label">★ Fill this in</span>word in the slot   share it gets   top guess for the next word
+river              0.29            ,  18.5%
+money              ____            ____
+your word          ____            ____</div>
+      </div>
+      <div class="step">
+        <p><strong>Visit all eight heads.</strong> Same sentence, press each head in turn. For each, write one word for where "bank" looks. Compare with your neighbour's list.</p>
+      </div>
+      <div class="step">
+        <p><strong>Switch the mask off.</strong> The hatched half fills in: words now read words that come after them. Say aloud why that could never happen while a reply is being written.</p>
+      </div>
+      <div class="step">
+        <p><strong>Try a sentence from your work.</strong> Watch it break into many pieces, and notice that the looks become harder to name. The model has not met your vocabulary. What you are seeing is a model outside its training text.</p>
+        <div class="prompt-box good"><span class="label">★ A sentence worth trying</span>the claim is open and the policy is new</div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Say "this head looked at", not "the model knew".</strong> The first can be read off the map. The second needs evidence the map does not hold.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 5</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Write two sentences that differ in one word</strong> and find a head where the shares change by more than 0.10.</li>
+      <li><strong>Take an email you sent to an assistant</strong> and move the most important fact from the end to the start. Compare the two replies.</li>
+      <li><strong>Explain query, key and value to someone</strong> using a library: what the reader asks, what the spine says, what is inside the book.</li>
+      <li><strong>Write down how many heads you think a large model has.</strong> Session 5 stacks them up.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Foundations session 4 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · What do the weights in one row of the map add up to?</p>
+      <button class="qopt" type="button">A · The number of words</button>
+      <button class="qopt" type="button">B · 1</button>
+      <button class="qopt" type="button">C · It depends on the sentence</button>
+      <button class="qopt" type="button">D · 100 for each word</button>
+      <p class="qwhy">The scores are turned into shares, and shares of one whole add up to 1. More for one word means less for the others.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · Why is a word blocked from looking at later words during training?</p>
+      <button class="qopt" type="button">A · To save electricity</button>
+      <button class="qopt" type="button">B · Later words are less important</button>
+      <button class="qopt" type="button">C · The later words contain the answer it is being asked to predict</button>
+      <button class="qopt" type="button">D · The model reads right to left</button>
+      <p class="qwhy">If it could see the next word it would learn to copy it. Hiding the future makes practice match real use, where the next word does not exist yet.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · One head puts most of its weight on "accommodation". What has been shown?</p>
+      <button class="qopt" type="button">A · The assistant understood the policy</button>
+      <button class="qopt" type="button">B · The answer about accommodation is correct</button>
+      <button class="qopt" type="button">C · The other heads agree</button>
+      <button class="qopt" type="button">D · That this head read from that word, in this sentence</button>
+      <p class="qwhy">The map shows where a head read from. Whether it mattered, and whether the answer is true, need separate checks.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Attention, query, key, value, masking, eight heads</span><span class="note">Vaswani et al., 2017, sections 3.2.1 to 3.2.3, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The noun looking for adjectives</span><span class="note">Grant Sanderson, 3Blue1Brown, "Attention in transformers", April 2024, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every weight and habit on this page</span><span class="note">Computed by the bench model in the page; habits measured in Builder session 5</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Whether attention explains an answer</span><span class="note">Disputed: Jain and Wallace, 2019; Wiegreffe and Pinter, 2019</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The Inkwell messages</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Foundations session 4 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Attention</b><span>Each word takes shares of the words before it. Shares add to 1.</span></div>
+      <div class="cheat-item"><b>Query, key, value</b><span>What I look for, what I offer, what I hand over.</span></div>
+      <div class="cheat-item"><b>The mask</b><span>Back, never ahead. In training and in use.</span></div>
+      <div class="cheat-item"><b>Heads</b><span>Several looks side by side, each with its own habit.</span></div>
+      <div class="cheat-item"><b>One word swapped</b><span>River 0.29, money 0.14, in the same slot.</span></div>
+      <div class="cheat-item"><b>The caution</b><span>A dark cell shows where a head read, not why the answer came.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>One round of looking back is useful. Session 5 stacks dozens of them, adds the part that holds most of the numbers, and asks what you get when you train the result on a large slice of the internet.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Foundations session 4 of 6 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="f3-words-as-places.html">← Prev: Words as places</a> &nbsp;·&nbsp; <a href="f5-stack-it-and-scale-it.html">Next: Stack it and scale it →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-bench.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

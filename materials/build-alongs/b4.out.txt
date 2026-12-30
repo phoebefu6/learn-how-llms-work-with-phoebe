@@ -1,0 +1,31 @@
+== Step 1 · queries, keys and values for four tokens
+rows ask, columns answer
+the       1   1   2   0
+claim     1   2   0   2
+is        0   5   1   2
+open      1   5   2   2
+
+== Step 2 · divide by the square root of 4
+the      0.5  0.5  1.0  0.0
+claim    0.5  1.0  0.0  1.0
+is       0.0  2.5  0.5  1.0
+open     0.5  2.5  1.0  1.0
+
+== Step 3 · block the future, then softmax each row
+the      1.000  0.000  0.000  0.000   sum 1.0
+claim    0.378  0.622  0.000  0.000   sum 1.0
+is       0.067  0.821  0.111  0.000   sum 1.0
+open     0.086  0.632  0.141  0.141   sum 1.0
+
+== Step 4 · mix the values
+the    [1.000, 0.000]
+claim  [0.378, 2.490]
+is     [0.290, 3.286]
+open   [0.368, 2.811]
+
+== Step 5 · why the square root
+  d   variance of q.k   top weight of 8, raw   divided by sqrt(d)
+  4           4.1                0.526                0.342
+ 16          15.7                0.749                0.358
+ 64          64.0                0.875                0.359
+256         258.7                0.938                0.359

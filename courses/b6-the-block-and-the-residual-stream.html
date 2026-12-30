@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 6 of 8. The rest of the transformer block by hand: residual additions, layer norm, a four-detector MLP, and a parameter count of GPT-2 small that lands on exactly 124,439,808.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="The block and the residual stream - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 6 of 8. The rest of the transformer block by hand: residual additions, layer norm, a four-detector MLP, and a parameter count of GPT-2 small that lands on exactly 124,439,808.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b6-the-block-and-the-residual-stream.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The block and the residual stream - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 6 of 8. The rest of the transformer block by hand: residual additions, layer norm, a four-detector MLP, and a parameter count of GPT-2 small that lands on exactly 124,439,808.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 6 · The block and the residual stream - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 6 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 6 of 8</div>
+    <h1>The block and the <span class="accent">residual stream</span></h1>
+    <p class="sub">Attention is the famous part. Around it sits the part that makes it stackable: a stream of running notes that every layer adds to, a step that keeps the numbers in range, and a plain network that reacts to what was gathered. Tonight you build the block, then count every number in GPT-2 small, by hand, and arrive at exactly 124,439,808.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">Pencil, then JavaScript in the page</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Stream, norm, MLP</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: block and count</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Stack twelve attention layers with nothing between them and two problems appear: each layer would replace what the last one found, and the numbers would grow or shrink until training broke down. The fixes come from earlier work on image networks and on normalisation. If those are new to you, <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">the deep learning course</a> covers the general form; here we need only what they do for one word's notes.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A block you can compute for one word with a pencil, and a count that matches the real model to the last digit. When someone says "124 million parameters" you will know where every one of them sits.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the residual stream</span>
+      <h2>Everything is added, nothing replaced</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Each word has one row of numbers that runs from the bottom of the model to the top. Attention reads it, works something out, and adds the result to it. The MLP does the same. The next block carries on from the sum.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The residual stream with numbers. It starts at 1 0 2 1, the token plus its position. Attention reads it and adds 0 3 minus 1 0, giving 1 3 1 1. The MLP reads that and adds 2 0 0 minus 1, giving 3 3 1 0. The stream then goes on to the next block.">
+        <defs>
+          <filter id="b6aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b6aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b6aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b6aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b6aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b6aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b6aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M30 190 L64 190" stroke="#725BE6" stroke-width="5"/>
+          <path d="M216 190 L364 190" stroke="#725BE6" stroke-width="5"/>
+          <path d="M516 190 L664 190" stroke="#725BE6" stroke-width="5"/>
+          <path d="M806 190 L846 190" marker-end="url(#b6aAr)" stroke="#725BE6"/>
+          <rect x="70" y="160" width="140" height="58" rx="8" fill="#F4F2FF" transform="rotate(-0.4 140 189)" stroke="#725BE6"/>
+          <rect x="370" y="160" width="140" height="58" rx="8" fill="#F4F2FF" transform="rotate(0.4 440 189)" stroke="#725BE6"/>
+          <rect x="670" y="160" width="130" height="58" rx="8" fill="#F7A8C4" transform="rotate(-0.3 735 189)" stroke="#5E1139"/>
+          <rect x="216" y="50" width="150" height="56" rx="8" fill="#FFFFFF" transform="rotate(0.3 291 78)"/>
+          <rect x="516" y="50" width="150" height="56" rx="8" fill="#FFFFFF" transform="rotate(-0.3 591 78)"/>
+          <path d="M150 156 C150 100 176 80 210 78" marker-end="url(#b6aAr)"/>
+          <path d="M290 110 L290 182" marker-end="url(#b6aAr)" stroke="#5E1139" stroke-width="2.5"/>
+          <path d="M450 156 C450 100 476 80 510 78" marker-end="url(#b6aAr)"/>
+          <path d="M590 110 L590 182" marker-end="url(#b6aAr)" stroke="#5E1139" stroke-width="2.5"/>
+        </g>
+        <text class="b6aH" x="30" y="28">ONE WORD'S NOTES GOING THROUGH ONE BLOCK</text>
+        <text class="b6aH" x="291" y="74" text-anchor="middle">attention</text>
+        <text class="b6aS" x="291" y="92" text-anchor="middle">norm first, then look</text>
+        <text class="b6aH" x="591" y="74" text-anchor="middle">MLP</text>
+        <text class="b6aS" x="591" y="92" text-anchor="middle">norm first, then react</text>
+        <text class="b6aL" x="140" y="194" text-anchor="middle">[1, 0, 2, 1]</text>
+        <text class="b6aL" x="440" y="194" text-anchor="middle">[1, 3, 1, 1]</text>
+        <text class="b6aB" x="735" y="194" text-anchor="middle">[3, 3, 1, 0]</text>
+        <text class="b6aB" x="300" y="142">+ [0, 3, -1, 0]</text>
+        <text class="b6aB" x="600" y="142">+ [2, 0, 0, -1]</text>
+        <text class="b6aS" x="140" y="238" text-anchor="middle">token + position</text>
+        <text class="b6aS" x="440" y="238" text-anchor="middle">after attention</text>
+        <text class="b6aS" x="735" y="238" text-anchor="middle">after the block</text>
+        <text class="b6aN" x="30" y="284">Take the start, add everything that was written, and you have the end: 1+0+2 = 3, 0+3+0 = 3, 2-1+0 = 1, 1+0-1 = 0. Because it is</text>
+        <text class="b6aN" x="30" y="302">a plain sum, you can ask of any later value who wrote how much of it.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - each part reads the stream and adds to it; nothing is ever overwritten</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Why adding matters<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Three reasons. An early finding survives unless a later layer deliberately cancels it. Training signals can travel straight back down the same sum, so deep stacks can learn. And because it is a sum, you can take it apart afterwards.</p>
+        <p>That third point is the basis of a way of reading transformers set out by Nelson Elhage and colleagues in 2021. They describe the stream as a communication channel: layers do not talk to each other directly, they leave notes that later layers may read. Two heads in different layers can work together that way, which is how an induction head is built.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Norm before or after<span class="mini">1 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The 2017 paper normalised after each addition. GPT-2 moved the step to the start of each part, on the copy that is read, so that the stream itself is never rescaled, and added one last norm at the top. The bench model follows GPT-2.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers layer normalisation</span>
+      <h2>Keep the shape, drop the size</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">Add things to a row twelve times and its numbers drift. Before each part reads the stream, layer norm takes away the row's mean and divides by its spread, so every reader gets numbers of a familiar size.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Layer norm on two rows. 1 3 1 3 has mean 2 and spread 1, and becomes minus 1, 1, minus 1, 1. 10 30 10 30 has mean 20 and spread 10, and becomes the same: minus 1, 1, minus 1, 1.">
+        <defs>
+          <filter id="b6bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b6bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b6bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b6bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b6bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b6bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b6bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="206" width="34" height="4" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="84" y="198" width="34" height="12" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="128" y="206" width="34" height="4" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="172" y="198" width="34" height="12" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="260" y="170" width="34" height="40" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="304" y="90" width="34" height="120" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="348" y="170" width="34" height="40" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="392" y="90" width="34" height="120" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M34 210 L450 210"/>
+          <path d="M462 140 L520 140" marker-end="url(#b6bAr)"/>
+          <path d="M548 140 L740 140"/>
+          <rect x="556" y="140" width="34" height="50" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="600" y="90" width="34" height="50" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="644" y="140" width="34" height="50" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="688" y="90" width="34" height="50" rx="3" fill="#F4F2FF" stroke="#725BE6"/>
+        </g>
+        <text class="b6bH" x="30" y="30">TWO ROWS IN</text>
+        <text class="b6bH" x="556" y="30">ONE RESULT</text>
+        <text class="b6bL" x="124" y="232" text-anchor="middle">[1, 3, 1, 3]</text>
+        <text class="b6bS" x="124" y="250" text-anchor="middle">mean 2, spread 1</text>
+        <text class="b6bL" x="344" y="232" text-anchor="middle">[10, 30, 10, 30]</text>
+        <text class="b6bS" x="344" y="250" text-anchor="middle">mean 20, spread 10</text>
+        <text class="b6bA" x="490" y="128" text-anchor="middle">norm</text>
+        <text class="b6bL" x="640" y="232" text-anchor="middle">[-1, 1, -1, 1]</text>
+        <text class="b6bS" x="640" y="250" text-anchor="middle">mean 0, spread 1</text>
+        <text class="b6bN" x="30" y="286">The two rows on the left share one scale; the result has its own. A learned multiplier and shift follow.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - size is removed, shape is kept: both rows come out the same</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What it does and does not touch<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Each word's row is normalised on its own. No other word is involved, and neither is any other text in the batch, so it works the same in training and in use, with one sentence or with a thousand. Afterwards each number is multiplied by a learned value and shifted by another. These are the 64 weights and 64 biases per norm you will meet in step 5.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the MLP and the count</span>
+      <h2>Widen, cut, narrow</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">The second half of the block looks at one word at a time. It multiplies the row up to four times its width, sets the negatives to zero, and multiplies it back down. Each of the wide numbers acts as a detector: it fires on some pattern in the notes, and only then writes something back.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The MLP with four detectors. Input 3, 1 is widened to 3, 1, 2, minus 2. The negative is cut to 0. Narrowed again it gives 7, 1. Input 1, 3 lights a different detector and gives 1, 7. Input 2, 2 lights neither difference detector and gives 2, 2.">
+        <defs>
+          <filter id="b6cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="b6cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="b6cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b6cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b6cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b6cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b6cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="120" width="90" height="60" rx="7" fill="#F4F2FF" transform="rotate(-0.4 85 150)" stroke="#725BE6"/>
+          <rect x="240" y="56" width="150" height="38" rx="6" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="240" y="104" width="150" height="38" rx="6" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="240" y="152" width="150" height="38" rx="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="240" y="200" width="150" height="38" rx="6" fill="url(#b6cHc)" stroke="#CBC6E0"/>
+          <path d="M134 150 C180 150 190 75 234 75" marker-end="url(#b6cAr)"/>
+          <path d="M134 150 C180 150 190 123 234 123" marker-end="url(#b6cAr)"/>
+          <path d="M134 150 C180 150 190 171 234 171" marker-end="url(#b6cAr)"/>
+          <path d="M134 150 C180 150 190 219 234 219" marker-end="url(#b6cAr)"/>
+          <path d="M394 75 L446 75" marker-end="url(#b6cAr)"/>
+          <path d="M394 123 L446 123" marker-end="url(#b6cAr)"/>
+          <path d="M394 171 L446 171" marker-end="url(#b6cAr)"/>
+          <path d="M394 219 L446 219" marker-end="url(#b6cAr)"/>
+          <rect x="452" y="56" width="56" height="38" rx="6" fill="#FFFFFF"/>
+          <rect x="452" y="104" width="56" height="38" rx="6" fill="#FFFFFF"/>
+          <rect x="452" y="152" width="56" height="38" rx="6" fill="#FFFFFF"/>
+          <rect x="452" y="200" width="56" height="38" rx="6" fill="#FFFFFF"/>
+          <path d="M512 75 C570 75 580 150 626 150" marker-end="url(#b6cAr)"/>
+          <path d="M512 123 C570 123 580 150 626 150" marker-end="url(#b6cAr)"/>
+          <path d="M512 171 C570 171 580 150 626 150" marker-end="url(#b6cAr)"/>
+          <rect x="632" y="120" width="90" height="60" rx="7" fill="#F7A8C4" transform="rotate(0.4 677 150)" stroke="#5E1139"/>
+          <rect x="252" y="208" width="124" height="24" rx="4" fill="#FFFFFF"/>
+        </g>
+        <text class="b6cL" x="85" y="155" text-anchor="middle">[3, 1]</text>
+        <text class="b6cH" x="240" y="40">WIDEN: 4 DETECTORS</text>
+        <text class="b6cH" x="452" y="40">CUT</text>
+        <text class="b6cH" x="632" y="40">NARROW</text>
+        <text class="b6cL" x="315" y="80" text-anchor="middle">first: 3</text>
+        <text class="b6cL" x="315" y="128" text-anchor="middle">second: 1</text>
+        <text class="b6cB" x="315" y="176" text-anchor="middle">first - second: 2</text>
+        <text class="b6cL" x="315" y="224" text-anchor="middle">second - first: -2</text>
+        <text class="b6cL" x="480" y="80" text-anchor="middle">3</text>
+        <text class="b6cL" x="480" y="128" text-anchor="middle">1</text>
+        <text class="b6cL" x="480" y="176" text-anchor="middle">2</text>
+        <text class="b6cL" x="480" y="224" text-anchor="middle">0</text>
+        <text class="b6cB" x="677" y="155" text-anchor="middle">[7, 1]</text>
+        <text class="b6cL" x="740" y="146">[1, 3] → [1, 7]</text>
+        <text class="b6cL" x="740" y="166">[2, 2] → [2, 2]</text>
+        <text class="b6cN" x="30" y="288">It exaggerated the difference: 3 against 1 became 7 against 1. Without the cut the last two detectors would cancel into a plain sum, and</text>
+        <text class="b6cN" x="30" y="306">stacking layers would gain nothing. GPT-2 widens 768 to 3,072 and uses a smoother cut called GELU; the bench uses the cut shown here.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - detectors that do not fire add nothing: that is where the "if" comes from</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Most of the numbers live here<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>One MLP in GPT-2 small: 768 × 3,072 up, 3,072 × 768 down, plus biases, 4,722,432 numbers. One attention layer: 2,362,368, half as many. Twelve blocks of each, the token table with 38,597,376, positions and norms: 124,439,808.</p>
+        <p>You may read 117 million in older articles. That was the figure first given for this model; the published weights count to 124 million, and so does your pencil.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Is this where facts are kept?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Partly, on the current evidence. Researchers have changed single facts by editing MLP weights in the middle layers, and have found detectors that respond to a recognisable topic. But most detectors respond to several unrelated things, one fact involves many of them, and edits can have side effects. "The MLPs store the knowledge" is a useful first sentence and a poor last one.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>The help desk asks for the outdated phone number to be "deleted from the model". There is no row to delete: the number, if it is there at all, is spread over weights that also do other work. The practical fix is outside the model, in what it is given to read and in a check on what it sends out.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>One block by hand, then the full count</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Do steps 1 and 2 on paper. For step 4, make your own estimate first; most people underestimate the token table.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build: add to the stream, normalise, run a tiny MLP, count GPT-2 small, count the bench model.">
+        <defs>
+          <filter id="b6dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b6dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b6dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b6dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b6dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b6dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b6dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 103 90)" stroke="#725BE6"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)" stroke="#725BE6"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)" stroke="#725BE6"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(-0.8 607 90)" stroke="#5E1139"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 775 90)" stroke="#5E1139"/>
+          <path d="M178 90 L194 90" marker-end="url(#b6dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b6dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b6dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b6dAr)"/>
+        </g>
+        <text class="b6dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b6dH" x="44" y="82">1 add</text>
+        <text class="b6dH" x="212" y="82">2 normalise</text>
+        <text class="b6dH" x="380" y="82">3 MLP</text>
+        <text class="b6dB" x="548" y="82">4 GPT-2 small</text>
+        <text class="b6dB" x="716" y="82">5 the bench</text>
+        <text class="b6dS" x="44" y="104">two writes, one sum</text>
+        <text class="b6dS" x="212" y="104">mean 0, spread 1</text>
+        <text class="b6dS" x="380" y="104">widen, cut, narrow</text>
+        <text class="b6dB" x="548" y="104">124,439,808</text>
+        <text class="b6dB" x="716" y="104">234,752</text>
+        <text class="b6dN" x="30" y="176">Do step 4 on paper from six numbers: 768, 12 blocks, 50,257 tokens, 1,024 positions, a widening of 4, and the biases.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - three parts by hand, then the two totals</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Add twice.</strong> Then try to recover the start from the end and the two writes.</p>
+        <div class="hlw-run" data-title="Step 1 · the residual stream only ever adds"><script type="text/plain">
+const add = (a, b) => a.map((v, i) => v + b[i]);
+const start = [1, 0, 2, 1];                 // embedding plus position
+const fromAttention = [0, 3, -1, 0];        // what the heads wrote
+const fromMLP = [2, 0, 0, -1];              // what the MLP wrote
+const afterAttention = add(start, fromAttention);
+const afterBlock = add(afterAttention, fromMLP);
+print("after attention", JSON.stringify(afterAttention));
+print("after the block", JSON.stringify(afterBlock));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Normalise two rows.</strong> Predict the second result from the first.</p>
+        <div class="hlw-run" data-title="Step 2 · layer norm by hand"><script type="text/plain">
+function layernorm(x) {
+  const mean = x.reduce((a, b) => a + b) / x.length;
+  const variance = x.reduce((a, b) => a + (b - mean) ** 2, 0) / x.length;
+  print("mean", mean, " variance", variance, " spread", Math.sqrt(variance).toFixed(3));
+  return x.map(v => (v - mean) / Math.sqrt(variance));
+}
+print(layernorm([1, 3, 1, 3]).join(", "));
+print(layernorm([10, 30, 10, 30]).join(", "));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Run the MLP.</strong> Find an input where the third and fourth detectors are both silent.</p>
+        <div class="hlw-run" data-title="Step 3 · the MLP: widen, cut the negatives, narrow"><script type="text/plain">
+const up = [[1, 0], [0, 1], [1, -1], [-1, 1]];     // 2 numbers in, 4 detectors
+const down = [[1, 0, 2, 0], [0, 1, 0, 2]];         // 4 detectors, 2 numbers out
+const mul = (M, x) => M.map(r => r.reduce((s, v, i) => s + v * x[i], 0));
+for (const x of [[3, 1], [1, 3], [2, 2]]) {
+  const wide = mul(up, x), cut = wide.map(v => Math.max(0, v));
+  print(JSON.stringify(x), "-> wide", JSON.stringify(wide), "-> cut", JSON.stringify(cut), "-> out", JSON.stringify(mul(down, cut)));
+}
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Count GPT-2 small.</strong> 768 numbers per token, 12 blocks, 50,257 tokens, 1,024 positions.</p>
+        <div class="hlw-run" data-title="Step 4 · count GPT-2 small"><script type="text/plain">
+function gpt2(d, layers, vocab, ctx) {
+  const part = {
+    "token table": vocab * d,
+    "position table": ctx * d,
+    "attention, per layer": (d * 3 * d + 3 * d) + (d * d + d),
+    "MLP, per layer": (d * 4 * d + 4 * d) + (4 * d * d + d),
+    "norms, per layer": 2 * 2 * d,
+    "final norm": 2 * d,
+  };
+  let total = 0;
+  for (const k in part) {
+    const n = part[k] * (k.includes("per layer") ? layers : 1);
+    total += n; print(k.padEnd(22), part[k].toLocaleString("en-US").padStart(12), k.includes("per layer") ? " x " + layers + " = " + n.toLocaleString("en-US") : "");
+  }
+  print("total".padEnd(22), total.toLocaleString("en-US").padStart(12));
+}
+gpt2(768, 12, 50257, 1024);
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Count the bench.</strong> Here the tables are the real ones in this page. More than half the model is its token table.</p>
+        <div class="hlw-run" data-title="Step 5 · count the bench model, from its real tables"><script type="text/plain">
+let total = 0;
+for (const name in HLW.weights) {
+  const w = HLW.weights[name], n = w.length * (w[0].length || 1);
+  total += n; if (!name.includes("blocks.1")) print(name.padEnd(24), String(n).padStart(8));
+}
+print("total, both blocks".padEnd(24), String(total).padStart(8));
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Change the call, not the function.</strong> GPT-2's largest version is <code>gpt2(1600, 48, 50257, 1024)</code>. Run it and look at how the shares move: the token table falls to about 5 percent, and the MLPs take over.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 7</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Take out the cut</strong> in step 3 and show that the MLP becomes a single table of weights.</li>
+      <li><strong>Normalise [2, 2, 2, 6]</strong> by hand.</li>
+      <li><strong>Work out which grows faster</strong> when you double the width: the token table or one block.</li>
+      <li><strong>Guess the loss</strong> of the bench model if its token vectors had 8 numbers and not 64. Session 7 has the answer.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 6 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">1 · What does attention do to the residual stream?</p>
+      <button class="qopt" type="button">A · It reads it and adds its result to it</button>
+      <button class="qopt" type="button">B · It replaces it</button>
+      <button class="qopt" type="button">C · It sorts it</button>
+      <button class="qopt" type="button">D · It deletes the words it did not look at</button>
+      <p class="qwhy">Every part adds. That is why an early finding is still available at the top.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · Layer norm turns [1, 3, 1, 3] and [10, 30, 10, 30] into the same row. What was lost?</p>
+      <button class="qopt" type="button">A · The order of the numbers</button>
+      <button class="qopt" type="button">B · Everything</button>
+      <button class="qopt" type="button">C · The overall size and offset of the row</button>
+      <button class="qopt" type="button">D · The sign</button>
+      <p class="qwhy">Mean and spread are removed, the pattern stays. A learned scale and shift follow.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">3 · Which part of GPT-2 small holds the most numbers?</p>
+      <button class="qopt" type="button">A · Attention</button>
+      <button class="qopt" type="button">B · The MLPs</button>
+      <button class="qopt" type="button">C · The position table</button>
+      <button class="qopt" type="button">D · The final norm</button>
+      <p class="qwhy">56,669,184 of 124,439,808. The token table is next with 38,597,376, then attention with 28,348,416.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Residual connections, norms, the feed-forward part</span><span class="note">Vaswani et al., 2017, sections 3.1 and 3.3, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Norm placement, GELU, sizes</span><span class="note">OpenAI's GPT-2 source and published configuration, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The stream as a communication channel</span><span class="note">Elhage et al., 2021, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">124,439,808 and 234,752</span><span class="note">Counted by the code on this page; the 117 and 124 million note is in Jay Alammar's "The Illustrated GPT-2", read at source</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Facts located in and edited through MLPs</span><span class="note">Reported from the literature and still debated</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The stream and MLP numbers in steps 1 to 3</span><span class="note">Made up small, for working by hand</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 6 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Residual stream</b><span>One row per word. Every part reads it and adds to it.</span></div>
+      <div class="cheat-item"><b>Layer norm</b><span>Mean 0, spread 1, then a learned scale and shift.</span></div>
+      <div class="cheat-item"><b>MLP</b><span>Widen four times, cut the negatives, narrow.</span></div>
+      <div class="cheat-item"><b>The cut</b><span>No cut, no "if": stacked layers would collapse into one.</span></div>
+      <div class="cheat-item"><b>GPT-2 small</b><span>124,439,808: MLPs 45.5%, token table 31.0%, attention 22.8%.</span></div>
+      <div class="cheat-item"><b>The bench</b><span>234,752, of which 131,072 are the token table.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>The machine is complete and knows nothing: every table starts as random numbers. Session 7 trains it, with real curves from real runs, and asks what more numbers buy and what more text buys.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 6 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b5-many-heads-and-word-order.html">← Prev: Many heads and word order</a> &nbsp;·&nbsp; <a href="b7-training-at-scale.html">Next: Training at scale →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

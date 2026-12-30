@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 4 of 8. Scaled dot-product attention with whole numbers: score four tokens against each other, scale, mask the future, softmax, mix the values, and measure why the square root is there.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Self-attention by hand - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 4 of 8. Scaled dot-product attention with whole numbers: score four tokens against each other, scale, mask the future, softmax, mix the values, and measure why the square root is there.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b4-self-attention-by-hand.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Self-attention by hand - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 4 of 8. Scaled dot-product attention with whole numbers: score four tokens against each other, scale, mask the future, softmax, mix the values, and measure why the square root is there.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 4 · Self-attention by hand - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 4 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 4 of 8</div>
+    <h1>Self-attention <span class="accent">by hand</span></h1>
+    <p class="sub">One formula made this family of models possible, and it is short: multiply queries by keys, divide by a square root, take a softmax, multiply by values. Tonight you work it through for a four-word sentence with whole numbers, on paper, then run the same lines in the page. By the end no symbol in the formula will be a mystery, including the square root.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">Pencil, then JavaScript in the page</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Score, mask, scale</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: four tokens</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Session 3 left us with rows of numbers that know nothing about each other. The sentence tonight is "the claim is open". To guess what follows "open", the machine should know what is open, and the answer sits two words back. Attention is the step that carries it over. For the same idea with no arithmetic, see Foundations session 4.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> Attention for four tokens worked out with a pencil, checked by code you can read in a minute. And an experiment that shows, with numbers you generated, what the square root protects you from.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers queries, keys and scores</span>
+      <h2>Every query meets every key</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Each token makes three short rows from its state. The query says what it is looking for, the key what it can be found by, the value what it hands over. A score is the dot product of one token's query with another's key.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Every query meets every key. The query of is, 0 2 0 1, is multiplied number by number with the key of claim, 0 2 0 1, and gives 0 plus 4 plus 0 plus 1, which is 5. The full score table: the 1 1 2 0; claim 1 2 0 2; is 0 5 1 2; open 1 5 2 2.">
+        <defs>
+          <filter id="b4aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b4aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b4aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b4aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b4aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b4aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="330" height="60" rx="8" fill="#FEF0F5" transform="rotate(-0.3 195 90)" stroke="#5E1139"/>
+          <rect x="30" y="140" width="330" height="60" rx="8" fill="#F4F2FF" transform="rotate(0.3 195 170)" stroke="#725BE6"/>
+          <path d="M366 90 C400 90 410 130 420 150" marker-end="url(#b4aAr)" stroke="#5E1139"/>
+          <path d="M366 170 C390 170 404 166 420 160" marker-end="url(#b4aAr)" stroke="#5E1139"/>
+          <rect x="520" y="64" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="598" y="64" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="676" y="64" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="754" y="64" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="520" y="108" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="598" y="108" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="676" y="108" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="754" y="108" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="520" y="152" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="598" y="152" width="72" height="38" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="676" y="152" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="754" y="152" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="520" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="598" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="676" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="754" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+        </g>
+        <text class="b4aH" x="30" y="40">ONE SCORE</text>
+        <text class="b4aH" x="520" y="28">ALL SIXTEEN</text>
+        <text class="b4aB" x="46" y="84">query of "is"</text>
+        <text class="b4aB" x="46" y="106">[0, 2, 0, 1]   what am I about?</text>
+        <text class="b4aH" x="46" y="164">key of "claim"</text>
+        <text class="b4aL" x="46" y="186">[0, 2, 0, 1]   I am a subject</text>
+        <text class="b4aB" x="448" y="160" text-anchor="middle">5</text>
+        <text class="b4aL" x="30" y="228">0×0 + 2×2 + 0×0 + 1×1 = 5</text>
+        <text class="b4aL" x="556" y="54" text-anchor="middle">the</text>
+        <text class="b4aL" x="634" y="54" text-anchor="middle">claim</text>
+        <text class="b4aL" x="712" y="54" text-anchor="middle">is</text>
+        <text class="b4aL" x="790" y="54" text-anchor="middle">open</text>
+        <text class="b4aL" x="510" y="88" text-anchor="end">the</text>
+        <text class="b4aL" x="510" y="132" text-anchor="end">claim</text>
+        <text class="b4aL" x="510" y="176" text-anchor="end">is</text>
+        <text class="b4aL" x="510" y="220" text-anchor="end">open</text>
+        <text class="b4aL" x="556" y="88" text-anchor="middle">1</text>
+        <text class="b4aL" x="634" y="88" text-anchor="middle">1</text>
+        <text class="b4aL" x="712" y="88" text-anchor="middle">2</text>
+        <text class="b4aL" x="790" y="88" text-anchor="middle">0</text>
+        <text class="b4aL" x="556" y="132" text-anchor="middle">1</text>
+        <text class="b4aL" x="634" y="132" text-anchor="middle">2</text>
+        <text class="b4aL" x="712" y="132" text-anchor="middle">0</text>
+        <text class="b4aL" x="790" y="132" text-anchor="middle">2</text>
+        <text class="b4aL" x="556" y="176" text-anchor="middle">0</text>
+        <text class="b4aB" x="634" y="176" text-anchor="middle">5</text>
+        <text class="b4aL" x="712" y="176" text-anchor="middle">1</text>
+        <text class="b4aL" x="790" y="176" text-anchor="middle">2</text>
+        <text class="b4aL" x="556" y="220" text-anchor="middle">1</text>
+        <text class="b4aL" x="634" y="220" text-anchor="middle">5</text>
+        <text class="b4aL" x="712" y="220" text-anchor="middle">2</text>
+        <text class="b4aL" x="790" y="220" text-anchor="middle">2</text>
+        <text class="b4aN" x="30" y="290">The words beside the numbers are our labels. In a trained model queries and keys are made from the token's state by two learned</text>
+        <text class="b4aN" x="30" y="308">tables of weights, and come without labels. The score table is not symmetric: "is" asks "claim" for 5, "claim" asks "is" for 0.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - sixteen dot products: who asks is the row, who answers is the column</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Three rows from one state<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Why not compare the states directly? Because looking and being found are different jobs. "is" wants a subject; it is not one. With separate queries and keys, "is" can score "claim" at 5 while "claim" scores "is" at 0.</p>
+        <p>The three rows come from the state by three learned tables of weights, usually written W<sub>Q</sub>, W<sub>K</sub> and W<sub>V</sub>. Those tables are what training adjusts. The queries, keys and values themselves are made fresh for every sentence. Here we skip the tables and simply give you the rows.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>The formula<span class="mini">1 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In the 2017 paper by Ashish Vaswani and colleagues it is one line: <strong>Attention(Q, K, V) = softmax(QK<sup>T</sup> / √d<sub>k</sub>) V</strong>. QK<sup>T</sup> is the score table in the figure, all sixteen dot products at once. d<sub>k</sub> is the length of a key, 4 here.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers mask, softmax and mix</span>
+      <h2>Block the future, then share out</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Divide the scores by 2. Replace every score that points to a later word by minus infinity. Take the softmax of each row. Now each token has shares over the words up to and including itself, and its output is the values mixed in those shares.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="From scores to attention. Left: scores divided by 2, with the later tokens replaced by minus infinity. Right: after softmax each row sums to 1. the: 1. claim: 0.378 and 0.622. is: 0.067, 0.821, 0.111. open: 0.086, 0.632, 0.141, 0.141.">
+        <defs>
+          <filter id="b4bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="b4bHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="b4bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b4bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b4bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b4bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b4bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b4bX { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+        </style>
+        <g filter="url(#b4bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="90" y="64" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="166" y="64" width="70" height="38" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="242" y="64" width="70" height="38" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="318" y="64" width="70" height="38" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="90" y="108" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="166" y="108" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="242" y="108" width="70" height="38" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="318" y="108" width="70" height="38" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="90" y="152" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="166" y="152" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="242" y="152" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="318" y="152" width="70" height="38" rx="4" fill="#FEF2F2" stroke="#991B1B" stroke-dasharray="5 4"/>
+          <rect x="90" y="196" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="166" y="196" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="242" y="196" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="318" y="196" width="70" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <path d="M404 148 L452 148" marker-end="url(#b4bAr)"/>
+          <rect x="530" y="64" width="72" height="38" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="608" y="64" width="72" height="38" rx="4" fill="url(#b4bHc)" stroke="#CBC6E0"/>
+          <rect x="686" y="64" width="72" height="38" rx="4" fill="url(#b4bHc)" stroke="#CBC6E0"/>
+          <rect x="764" y="64" width="72" height="38" rx="4" fill="url(#b4bHc)" stroke="#CBC6E0"/>
+          <rect x="530" y="108" width="72" height="38" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="608" y="108" width="72" height="38" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="686" y="108" width="72" height="38" rx="4" fill="url(#b4bHc)" stroke="#CBC6E0"/>
+          <rect x="764" y="108" width="72" height="38" rx="4" fill="url(#b4bHc)" stroke="#CBC6E0"/>
+          <rect x="530" y="152" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="608" y="152" width="72" height="38" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="686" y="152" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="764" y="152" width="72" height="38" rx="4" fill="url(#b4bHc)" stroke="#CBC6E0"/>
+          <rect x="530" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="608" y="196" width="72" height="38" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="686" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="764" y="196" width="72" height="38" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+        </g>
+        <text class="b4bH" x="90" y="28">SCORES ÷ 2, FUTURE BLOCKED</text>
+        <text class="b4bH" x="530" y="28">SOFTMAX, ROW BY ROW</text>
+        <text class="b4bA" x="428" y="136" text-anchor="middle">softmax</text>
+        <text class="b4bL" x="125" y="54" text-anchor="middle">the</text>
+        <text class="b4bL" x="201" y="54" text-anchor="middle">claim</text>
+        <text class="b4bL" x="277" y="54" text-anchor="middle">is</text>
+        <text class="b4bL" x="353" y="54" text-anchor="middle">open</text>
+        <text class="b4bL" x="566" y="54" text-anchor="middle">the</text>
+        <text class="b4bL" x="644" y="54" text-anchor="middle">claim</text>
+        <text class="b4bL" x="722" y="54" text-anchor="middle">is</text>
+        <text class="b4bL" x="800" y="54" text-anchor="middle">open</text>
+        <text class="b4bL" x="80" y="88" text-anchor="end">the</text>
+        <text class="b4bL" x="80" y="132" text-anchor="end">claim</text>
+        <text class="b4bL" x="80" y="176" text-anchor="end">is</text>
+        <text class="b4bL" x="80" y="220" text-anchor="end">open</text>
+        <text class="b4bL" x="520" y="88" text-anchor="end">the</text>
+        <text class="b4bL" x="520" y="132" text-anchor="end">claim</text>
+        <text class="b4bL" x="520" y="176" text-anchor="end">is</text>
+        <text class="b4bL" x="520" y="220" text-anchor="end">open</text>
+        <text class="b4bL" x="125" y="88" text-anchor="middle">0.5</text>
+        <text class="b4bX" x="201" y="88" text-anchor="middle">-∞</text>
+        <text class="b4bX" x="277" y="88" text-anchor="middle">-∞</text>
+        <text class="b4bX" x="353" y="88" text-anchor="middle">-∞</text>
+        <text class="b4bL" x="125" y="132" text-anchor="middle">0.5</text>
+        <text class="b4bL" x="201" y="132" text-anchor="middle">1.0</text>
+        <text class="b4bX" x="277" y="132" text-anchor="middle">-∞</text>
+        <text class="b4bX" x="353" y="132" text-anchor="middle">-∞</text>
+        <text class="b4bL" x="125" y="176" text-anchor="middle">0.0</text>
+        <text class="b4bL" x="201" y="176" text-anchor="middle">2.5</text>
+        <text class="b4bL" x="277" y="176" text-anchor="middle">0.5</text>
+        <text class="b4bX" x="353" y="176" text-anchor="middle">-∞</text>
+        <text class="b4bL" x="125" y="220" text-anchor="middle">0.5</text>
+        <text class="b4bL" x="201" y="220" text-anchor="middle">2.5</text>
+        <text class="b4bL" x="277" y="220" text-anchor="middle">1.0</text>
+        <text class="b4bL" x="353" y="220" text-anchor="middle">1.0</text>
+        <text class="b4bB" x="566" y="88" text-anchor="middle">1.000</text>
+        <text class="b4bL" x="566" y="132" text-anchor="middle">0.378</text>
+        <text class="b4bB" x="644" y="132" text-anchor="middle">0.622</text>
+        <text class="b4bL" x="566" y="176" text-anchor="middle">0.067</text>
+        <text class="b4bB" x="644" y="176" text-anchor="middle">0.821</text>
+        <text class="b4bL" x="722" y="176" text-anchor="middle">0.111</text>
+        <text class="b4bL" x="566" y="220" text-anchor="middle">0.086</text>
+        <text class="b4bB" x="644" y="220" text-anchor="middle">0.632</text>
+        <text class="b4bL" x="722" y="220" text-anchor="middle">0.141</text>
+        <text class="b4bL" x="800" y="220" text-anchor="middle">0.141</text>
+        <text class="b4bN" x="30" y="278">"the" can only look at itself, so its share is 1 whatever its score was. e to the power -∞ is 0: blocked means exactly nothing,</text>
+        <text class="b4bN" x="30" y="296">not a small leak. Row "is" adds to 0.999 only because of rounding.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the future is removed before softmax, so the remaining shares still add up to 1</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Mixing the values<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The values are the [1, 0], claim [0, 4], is [2, 0], open [0, 2]. For "open", the shares are 0.086, 0.632, 0.141 and 0.141. First number: 0.086 × 1 + 0.632 × 0 + 0.141 × 2 + 0.141 × 0 = 0.368. Second number: 0.632 × 4 + 0.141 × 2 = 2.811 when the unrounded shares are used.</p>
+        <p>The result, [0.368, 2.811], is not one of the four values. It is a blend dominated by "claim". The position of "open" now carries a good deal of "claim" with it, which is what the next guess needed.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>Replace "open" by a full page of customer message and the mechanism is unchanged: the last position reads every earlier one in shares that sum to 1. Two things follow. Text that is not there cannot receive a share. And every extra paragraph competes for the same total of 1, so padding is not free, even when it is harmless.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers scaling by the square root</span>
+      <h2>What the square root protects</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">A dot product of two rows of random numbers adds up as many products as the rows are long. Longer rows, more spread-out scores. Softmax turns a wide spread into one winner and many zeros.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Why scores are divided by the square root of the width. Average top weight among eight random keys. Raw: 0.526 at width 4, 0.749 at 16, 0.875 at 64, 0.938 at 256. Divided by the square root: 0.342, 0.358, 0.359, 0.359.">
+        <defs>
+          <filter id="b4cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b4cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b4cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b4cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b4cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b4cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b4cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M90 230 L560 230"/>
+          <path d="M90 230 L90 44"/>
+          <rect x="116" y="135" width="38" height="95" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="228" y="95" width="38" height="135" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="340" y="72" width="38" height="158" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="452" y="61" width="38" height="169" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="158" y="168" width="38" height="62" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="270" y="166" width="38" height="64" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="382" y="165" width="38" height="65" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="494" y="165" width="38" height="65" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="600" y="60" width="250" height="150" rx="10" fill="#F4F2FF" transform="rotate(0.3 725 135)" stroke="#725BE6"/>
+          <rect x="618" y="82" width="18" height="14" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="618" y="112" width="18" height="14" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+        </g>
+        <text class="b4cH" x="90" y="28">TOP WEIGHT OF 8, AVERAGED OVER 2,000 RANDOM DRAWS</text>
+        <text class="b4cA" x="135" y="127" text-anchor="middle">0.526</text>
+        <text class="b4cA" x="247" y="87" text-anchor="middle">0.749</text>
+        <text class="b4cA" x="359" y="64" text-anchor="middle">0.875</text>
+        <text class="b4cA" x="471" y="53" text-anchor="middle">0.938</text>
+        <text class="b4cL" x="156" y="250" text-anchor="middle">width 4</text>
+        <text class="b4cL" x="268" y="250" text-anchor="middle">width 16</text>
+        <text class="b4cL" x="380" y="250" text-anchor="middle">width 64</text>
+        <text class="b4cL" x="492" y="250" text-anchor="middle">width 256</text>
+        <text class="b4cL" x="646" y="94">raw scores</text>
+        <text class="b4cL" x="646" y="124">divided by √width</text>
+        <text class="b4cS" x="618" y="156">divided, the four values are</text>
+        <text class="b4cS" x="618" y="174">0.342, 0.358, 0.359, 0.359:</text>
+        <text class="b4cS" x="618" y="192">the width no longer matters</text>
+        <text class="b4cN" x="30" y="284">Adding up more products spreads the scores wider: their variance grows in step with the width (4.1, 15.7, 64.0, 258.7 measured).</text>
+        <text class="b4cN" x="30" y="302">Softmax reacts to gaps, so wide gaps give one key almost all the weight, and almost no signal to learn from.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - without the division, wider vectors mean one winner takes everything before any training</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the experiment<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Step 5 draws random queries and keys and looks at the largest of eight shares. An even split would give 0.125. At width 4, raw scores give 0.526; at width 256, 0.938. After division the figure hardly moves, 0.342 to 0.359.</p>
+        <p>The variance column shows why the root is the right amount: variance grows like the width, so the typical size of a score grows like its square root. The authors of the paper give this same reason, and say they suspect that large scores push softmax into regions where the gradient is extremely small. No gradient, no learning.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What it costs<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Four tokens needed 16 scores. A thousand need a million, and doubling the text makes it four times as many. That square is why long inputs are expensive, and why so much engineering goes into computing scores in a different order or keeping earlier keys and values in memory. The memory trick, known as the KV cache, is covered in <a href="https://phoebefu6.github.io/learn-llm-inference-with-phoebe/courses/04-quantised-serving-and-kv-cache.html">the inference course</a>.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Four tokens, sixteen scores</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Work out row "open" on paper through all four moves before you run anything. A calculator is allowed for the softmax.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build: queries times keys, divide by root of the width, mask then softmax, mix the values, then test why the division is there.">
+        <defs>
+          <filter id="b4dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b4dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b4dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b4dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b4dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b4dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b4dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 103 90)" stroke="#725BE6"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)" stroke="#725BE6"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)" stroke="#725BE6"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 607 90)" stroke="#725BE6"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 775 90)" stroke="#5E1139"/>
+          <path d="M178 90 L194 90" marker-end="url(#b4dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b4dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b4dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b4dAr)"/>
+        </g>
+        <text class="b4dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b4dH" x="44" y="82">1 score</text>
+        <text class="b4dH" x="212" y="82">2 scale</text>
+        <text class="b4dH" x="380" y="82">3 mask, softmax</text>
+        <text class="b4dH" x="548" y="82">4 mix</text>
+        <text class="b4dB" x="716" y="82">5 test</text>
+        <text class="b4dS" x="44" y="104">Q · K, 16 times</text>
+        <text class="b4dS" x="212" y="104">divide by √4 = 2</text>
+        <text class="b4dS" x="380" y="104">rows sum to 1</text>
+        <text class="b4dS" x="548" y="104">shares × values</text>
+        <text class="b4dB" x="716" y="104">why the root?</text>
+        <text class="b4dN" x="30" y="176">Print the four small tables on one sheet. The whole calculation fits on it.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - one line in the paper, four small moves here</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Score.</strong> Rows ask, columns answer. Check the 5 in row "is" by hand.</p>
+        <div class="hlw-run" data-title="Step 1 · queries, keys and values for four tokens"><script type="text/plain">
+const tok = ["the", "claim", "is", "open"];
+const Q = [[1, 0, 0, 1], [0, 1, 1, 0], [0, 2, 0, 1], [1, 2, 0, 1]];
+const K = [[1, 0, 1, 0], [0, 2, 0, 1], [1, 0, 0, 1], [0, 1, 1, 0]];
+const V = [[1, 0], [0, 4], [2, 0], [0, 2]];
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+const score = Q.map(q => K.map(k => dot(q, k)));
+print("rows ask, columns answer");
+score.forEach((r, i) => print(tok[i].padEnd(6), r.map(v => String(v).padStart(4)).join("")));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Scale.</strong> The key length is 4, so divide by 2.</p>
+        <div class="hlw-run" data-title="Step 2 · divide by the square root of 4"><script type="text/plain">
+const scaled = score.map(r => r.map(v => v / Math.sqrt(4)));
+scaled.forEach((r, i) => print(tok[i].padEnd(6), r.map(v => v.toFixed(1).padStart(5)).join("")));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Mask and softmax.</strong> Predict the first row before you look.</p>
+        <div class="hlw-run" data-title="Step 3 · block the future, then softmax each row"><script type="text/plain">
+const softmax = z => { const e = z.map(Math.exp), s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const A = scaled.map((r, i) => softmax(r.map((v, j) => (j > i ? -Infinity : v))));
+A.forEach((r, i) => print(tok[i].padEnd(6), r.map(v => v.toFixed(3).padStart(7)).join(""), "  sum", r.reduce((a, b) => a + b).toFixed(1)));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Mix the values.</strong> Which token's value dominates the last row?</p>
+        <div class="hlw-run" data-title="Step 4 · mix the values"><script type="text/plain">
+const out = A.map(r => V[0].map((_, d) => r.reduce((s, w, j) => s + w * V[j][d], 0)));
+out.forEach((v, i) => print(tok[i].padEnd(6), "[" + v.map(x => x.toFixed(3)).join(", ") + "]"));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Test the square root.</strong> Seeded random rows, 2,000 draws per width.</p>
+        <div class="hlw-run" data-title="Step 5 · why the square root"><script type="text/plain">
+function gauss(seed) {                 // seeded, so your run matches the page
+  const r = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  return () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+}
+const g = gauss(4), vec = d => Array.from({ length: d }, g);
+print("  d   variance of q.k   top weight of 8, raw   divided by sqrt(d)");
+for (const d of [4, 16, 64, 256]) {
+  let sq = 0, raw = 0, div = 0; const N = 2000;
+  for (let n = 0; n < N; n++) {
+    const q = vec(d), s = Array.from({ length: 8 }, () => dot(q, vec(d)));
+    sq += s[0] ** 2; raw += Math.max(...softmax(s)); div += Math.max(...softmax(s.map(v => v / Math.sqrt(d))));
+  }
+  print(String(d).padStart(3), (sq / N).toFixed(1).padStart(13), (raw / N).toFixed(3).padStart(20), (div / N).toFixed(3).padStart(20));
+}
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Break it on purpose.</strong> In step 3 swap the condition <code>j &gt; i</code> for <code>false</code> and rerun. Row "claim" now takes shares from "open", a word that has not been written yet. Everything still runs, every row still sums to 1, and the model would be cheating. Bugs in attention are quiet.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 5</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Change the query of "open"</strong> so that it looks mostly at itself. What is the smallest change that does it?</li>
+      <li><strong>Redo row "is" without dividing by 2.</strong> How much larger does the share of "claim" become?</li>
+      <li><strong>Write the shape of every table</strong> for 4 tokens with keys of length 4 and values of length 2.</li>
+      <li><strong>Swap the first two words</strong> on paper, moving their rows with them. What changes in row "open"? Keep the answer for session 5.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 4 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · Why is minus infinity used for blocked scores, and not zero?</p>
+      <button class="qopt" type="button">A · Zero is not allowed in a softmax</button>
+      <button class="qopt" type="button">B · e to the power 0 is 1, so a blocked word would still get a share</button>
+      <button class="qopt" type="button">C · It runs faster</button>
+      <button class="qopt" type="button">D · It makes the row sum to more than 1</button>
+      <p class="qwhy">Softmax turns a score of 0 into a positive share. Only minus infinity becomes exactly 0.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · What is the output of attention for one token?</p>
+      <button class="qopt" type="button">A · The value with the highest score</button>
+      <button class="qopt" type="button">B · The list of scores</button>
+      <button class="qopt" type="button">C · A mix of the values, weighted by the shares</button>
+      <button class="qopt" type="button">D · The next word</button>
+      <p class="qwhy">It is a weighted sum. For "open" it came to [0.368, 2.811], which matches none of the four values.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · What goes wrong without the division, at large widths?</p>
+      <button class="qopt" type="button">A · One key takes nearly all the weight, and softmax passes back almost no gradient</button>
+      <button class="qopt" type="button">B · The rows stop summing to 1</button>
+      <button class="qopt" type="button">C · The mask fails</button>
+      <button class="qopt" type="button">D · The scores all become zero</button>
+      <p class="qwhy">Raw scores spread out as rows get longer. At width 256 the top share averaged 0.938 before any training.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The formula, the mask, and the reason for the root</span><span class="note">Vaswani et al., "Attention Is All You Need", 2017, section 3.2.1 and its footnote, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every number on this page</span><span class="note">Computed by the code on this page; the random draws are seeded</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The small Q, K and V tables and their labels</span><span class="note">Constructed for teaching; a trained model has no labels</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">KV cache and faster attention</span><span class="note">Not covered; linked to the inference course</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 4 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Query, key, value</b><span>Looking for, found by, hands over.</span></div>
+      <div class="cheat-item"><b>Score</b><span>Query · key. One number per pair.</span></div>
+      <div class="cheat-item"><b>Scale</b><span>Divide by √ of the key length.</span></div>
+      <div class="cheat-item"><b>Mask</b><span>Later words become -∞ before softmax.</span></div>
+      <div class="cheat-item"><b>Output</b><span>Values mixed in shares that sum to 1.</span></div>
+      <div class="cheat-item"><b>Cost</b><span>Tokens squared: 4 need 16, 1,000 need a million.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Two gaps remain. One set of shares can follow only one kind of link, and nothing in tonight's arithmetic knows which word came first: swap two words and their rows move with them. Session 5 fixes both.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 4 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b3-vectors-in-scores-out.html">← Prev: Vectors in, scores out</a> &nbsp;·&nbsp; <a href="b5-many-heads-and-word-order.html">Next: Many heads and word order →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

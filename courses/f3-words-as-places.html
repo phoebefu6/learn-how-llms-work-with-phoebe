@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Foundations session 3 of 6. How tokens get positions, why words used alike end up close together, why opposites can be neighbours, and how one stored place for bank becomes different meanings in different sentences.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Words as places - learn how llms work with phoebe">
+<meta property="og:description" content="Foundations session 3 of 6. How tokens get positions, why words used alike end up close together, why opposites can be neighbours, and how one stored place for bank becomes different meanings in different sentences.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/f3-words-as-places.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Words as places - learn how llms work with phoebe">
+<meta name="twitter:description" content="Foundations session 3 of 6. How tokens get positions, why words used alike end up close together, why opposites can be neighbours, and how one stored place for bank becomes different meanings in different sentences.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Foundations session 3 · Words as places - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Foundations session 3 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Foundations track · Session 3 of 6</div>
+    <h1>Words as <span class="accent">places</span></h1>
+    <p class="sub">A list of numbered pieces has no meaning in it. The step that puts some in is easy to state: give every token a position, let training move the positions, and words that are used alike end up near each other. Tonight we walk around a real map of that kind, find what it gets right, and find the bias it picked up from its library.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Core</span>
+      <span class="chip audience">Everyone who uses an assistant at work</span>
+      <span class="chip audience">No code</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Near, in context, biased</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: map your words</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">A customer writes to Inkwell about "cover". A second customer writes about a "pan cover". The two words have the same letters and the same token, so they start from exactly the same place. How the machine tells them apart takes two steps, and tonight is the first: what a place is, how it is learned, and what being near really means. The second step is session 4.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A map of ten words from your own work, with one word on it that refuses to stay put. And a careful sentence to use when somebody says the model "understands" a word: "it has learned where that word is used, from the text it was given."</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers embeddings</span>
+      <h2>Near means used alike</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Each token has a row of numbers. In the bench model a row is 64 numbers long, in GPT-2 small 768. Think of the row as an address in a space with that many directions. The rows start out random. Training nudges them, millions of times, so that the next piece becomes easier to guess, and tokens that fit the same gaps drift together.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A flat sketch of the bench model&#x27;s map of tokens. Morning, afternoon, evening and night sit together. Father, mother and sister sit together. Two, three and four sit together. River and boat are close, bank is near river, and money is further from bank.">
+        <defs>
+          <filter id="f3aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f3aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f3aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f3aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f3aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f3aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="44" width="820" height="238" rx="12" fill="#FFFFFF"/>
+          <circle cx="150" cy="90" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="178" cy="116" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="140" cy="142" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="196" cy="158" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="420" cy="80" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="446" cy="108" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="424" cy="136" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="660" cy="210" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="690" cy="236" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="652" cy="258" r="5" fill="#725BE6" stroke="#35277F"/>
+          <circle cx="240" cy="222" r="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="262" cy="254" r="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="330" cy="230" r="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="470" cy="232" r="5" fill="#F7A8C4" stroke="#5E1139"/>
+        </g>
+        <text class="f3aH" x="30" y="30">NEAR MEANS USED ALIKE</text>
+        <text class="f3aL" x="161" y="94">morning</text>
+        <text class="f3aL" x="189" y="120">afternoon</text>
+        <text class="f3aL" x="151" y="146">evening</text>
+        <text class="f3aL" x="207" y="162">night</text>
+        <text class="f3aL" x="431" y="84">father</text>
+        <text class="f3aL" x="457" y="112">mother</text>
+        <text class="f3aL" x="435" y="140">sister</text>
+        <text class="f3aL" x="671" y="214">two</text>
+        <text class="f3aL" x="701" y="240">three</text>
+        <text class="f3aL" x="663" y="262">four</text>
+        <text class="f3aB" x="251" y="226">river</text>
+        <text class="f3aB" x="273" y="258">boat</text>
+        <text class="f3aB" x="341" y="234">bank</text>
+        <text class="f3aB" x="481" y="236">money</text>
+        <text class="f3aN" x="30" y="312">A sketch, not to scale: the real map has 64 directions, not two. The groupings are the model's own, from the closeness scores in the table below.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - nobody sorted these words; they drifted together because they are used in the same places</figcaption>
+    </figure>
+
+    <div style="overflow-x:auto"><table class="clean">
+      <tr><th>Token</th><th>Its five nearest neighbours in the bench model, with closeness</th></tr>
+      <tr><td>morning</td><td>afternoon 0.92 · evening 0.85 · day 0.79 · night 0.74 · year 0.71</td></tr>
+      <tr><td>father</td><td>mother 0.81 · sister 0.79 · husband 0.78 · son 0.74 · brother 0.72</td></tr>
+      <tr><td>tom</td><td>jim 0.67 · huck 0.66 · joe 0.59 · harris 0.56 · george 0.52</td></tr>
+      <tr><td>two</td><td>three 0.83 · five 0.68 · four 0.66 · six 0.62 · other 0.59</td></tr>
+      <tr><td>happy</td><td>pleasant 0.68 · beautiful 0.62 · glad 0.59 · sorry 0.59 · late 0.58</td></tr>
+    </table></div>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>How to read the closeness number<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The score compares the direction of two addresses. Same direction gives 1, unrelated gives about 0, opposite gives -1. "River" and "two" score 0.08: nothing to do with each other. "Morning" and "afternoon" score 0.92: in these books you can swap one for the other in most sentences.</p>
+        <p>Look at "tom". Its neighbours are characters from three different novels. The model has no idea who any of them are. It has noticed that they appear where a boy or a friend gets named.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Near does not mean the same<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"Happy" has "sorry" among its neighbours, as close as "glad". "Night" is a neighbour of "morning". Opposites live next door, because they fit the same gaps: "I am so happy", "I am so sorry". So closeness tells you that two words are used alike. It does not tell you that they agree. Search tools built on this idea inherit the problem, which <a href="https://phoebefu6.github.io/learn-rag-with-phoebe/courses/b1-embeddings.html">the RAG course</a> deals with.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers static and contextual meaning</span>
+      <h2>One stored place, many used places</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">The table holds exactly one row for "bank". A sentence about a river and a sentence about a loan both start from it. What makes them different happens afterwards, while the sentence is being read.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The word bank starts from one stored place in every sentence. In he went from the river to the bank, looking back moves it by a mix of the earlier words. In he went from the money to the bank, a different mix moves it another way. Same start, different destination.">
+        <defs>
+          <filter id="f3bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f3bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f3bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f3bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f3bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f3bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f3bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f3bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="440" cy="130" r="9" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M428 126 C350 100 290 96 226 104" marker-end="url(#f3bAr)" stroke="#725BE6" stroke-width="2.5"/>
+          <path d="M452 126 C530 100 590 96 654 104" marker-end="url(#f3bAr)" stroke="#725BE6" stroke-width="2.5"/>
+          <rect x="60" y="84" width="160" height="44" rx="8" fill="#F4F2FF" transform="rotate(-0.6 140 106)" stroke="#725BE6"/>
+          <rect x="660" y="84" width="170" height="44" rx="8" fill="#F4F2FF" transform="rotate(0.6 745 106)" stroke="#725BE6"/>
+          <rect x="330" y="184" width="220" height="34" rx="7" fill="#FEF0F5" transform="rotate(0.4 440 201)" stroke="#5E1139"/>
+          <path d="M440 180 L440 146" marker-end="url(#f3bAr)" stroke="#5E1139"/>
+        </g>
+        <text class="f3bH" x="30" y="30">ONE STORED PLACE, MANY USED PLACES</text>
+        <text class="f3bB" x="440" y="110" text-anchor="middle">bank</text>
+        <text class="f3bL" x="74" y="111">bank, by the river</text>
+        <text class="f3bL" x="674" y="111">bank, with the money</text>
+        <text class="f3bB" x="440" y="206" text-anchor="middle">the stored row: always the same</text>
+        <text class="f3bS" x="300" y="82" text-anchor="middle">pushed by "river"</text>
+        <text class="f3bS" x="580" y="82" text-anchor="middle">pushed by "money"</text>
+        <text class="f3bN" x="30" y="252">The stored place is the static meaning. The pushed place is the meaning in context, and it exists only while this sentence is being read.</text>
+        <text class="f3bN" x="30" y="274">What does the pushing is attention, the subject of session 4.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - static place first, then a push from the sentence</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Static and in context<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The stored row is the static meaning: one place per token, the same for everybody, fixed when training ended. The in-context meaning is made on the spot. The model takes the stored row and adds information from the words before it, layer after layer, so that by the end "bank" stands for this bank in this sentence. When the sentence is over, that place is gone. The table has not changed.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>"Is my cover still valid?" and "The pan cover cracked, am I insured?" In both, "cover" starts at the same address. By the end of the second message it should have been pushed towards kitchens by "pan", the word just before it. If the customer writes only "cover broken, help", there is little to push with, and a guess is all that is left. A few clear words in front of an ambiguous one do real mechanical work.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers bias in the map</span>
+      <h2>The map belongs to its library</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Ask the bench model where "bank" lives and it says: by the river. The ten books it read are full of rivers. The map is an honest record of its library, and the library was never the whole world.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How close bank sits to other words in the bench model, as a cosine from the token table: river 0.64, boat 0.60, shore 0.57, island 0.56, money 0.37. In the ten novels used for training, bank mostly means the edge of a river.">
+        <defs>
+          <filter id="f3cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f3cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f3cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f3cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f3cV { font: 800 18px Inter, sans-serif; fill: #35277F; }
+        </style>
+        <g filter="url(#f3cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="200" y="54" width="461" height="24" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="200" y="90" width="432" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="200" y="126" width="410" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="200" y="162" width="403" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="200" y="198" width="266" height="24" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M200 46 L200 236" stroke="#CBC6E0"/>
+        </g>
+        <text class="f3cH" x="30" y="30">HOW CLOSE IS "BANK" TO ... · 1.00 would be the same direction</text>
+        <text class="f3cL" x="188" y="71" text-anchor="end">river</text>
+        <text class="f3cL" x="188" y="107" text-anchor="end">boat</text>
+        <text class="f3cL" x="188" y="143" text-anchor="end">shore</text>
+        <text class="f3cL" x="188" y="179" text-anchor="end">island</text>
+        <text class="f3cL" x="188" y="215" text-anchor="end">money</text>
+        <text class="f3cV" x="671" y="73">0.64</text>
+        <text class="f3cV" x="642" y="109">0.60</text>
+        <text class="f3cV" x="620" y="145">0.57</text>
+        <text class="f3cV" x="613" y="181">0.56</text>
+        <text class="f3cV" x="476" y="217">0.37</text>
+        <text class="f3cN" x="30" y="262">Ten books with rivers in them. Train on a year of financial news and "money" would win.</text>
+        <text class="f3cN" x="30" y="284">Every map carries the bias of its library. You cannot see it by reading the answers one at a time.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the map records the library it was trained on, not the world</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What this means at your desk<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A general assistant has read far more than ten novels, and still its map comes from some mixture of text, in some languages, up to some date. Words your team uses in a private sense, a product name, an internal code, a local legal term, sit wherever the public usage put them, or nowhere much at all.</p>
+        <p>The practical move is cheap: define the word in front of the question. You are not teaching the model. You are giving the sentence something to push with.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Do directions mean anything?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Sometimes. A well-known observation in older word maps is that the step from "man" to "woman" is similar to the step from "king" to "queen". It is a real regularity and it is often oversold: it holds for some pairs and fails for many others. In large models, researchers look for directions that stand for a topic or a tone, and find useful ones, but there is no legend printed on the map.</p>
+        <p>Embeddings trained for other purposes, such as images, are in <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/courses/04-seeing-and-embedding.html">the deep learning course</a>.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Map ten words from your work</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Cards, a large sheet, a ruler. You are doing by judgement what training does by guessing the next word: put words that are used alike close together.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The table exercise: ten cards on a sheet, with a ruler. Cards used in the same sentences are placed close together. One card, cover, does not know where to go: it belongs near policy and near kitchen.">
+        <defs>
+          <filter id="f3dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f3dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f3dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f3dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f3dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f3dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f3dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="60" y="60" width="96" height="30" rx="5" fill="#F4F2FF" transform="rotate(-2 108 75)" stroke="#725BE6"/>
+          <rect x="168" y="76" width="96" height="30" rx="5" fill="#F4F2FF" transform="rotate(2 216 91)" stroke="#725BE6"/>
+          <rect x="90" y="108" width="96" height="30" rx="5" fill="#F4F2FF" transform="rotate(1 138 123)" stroke="#725BE6"/>
+          <rect x="560" y="60" width="96" height="30" rx="5" fill="#C7BDFB" transform="rotate(2 608 75)" stroke="#725BE6"/>
+          <rect x="668" y="80" width="96" height="30" rx="5" fill="#C7BDFB" transform="rotate(-2 716 95)" stroke="#725BE6"/>
+          <rect x="580" y="108" width="96" height="30" rx="5" fill="#C7BDFB" transform="rotate(-1 628 123)" stroke="#725BE6"/>
+          <rect x="356" y="84" width="96" height="30" rx="5" fill="#F7A8C4" transform="rotate(1 404 99)" stroke="#5E1139"/>
+          <path d="M350 98 L276 94" marker-end="url(#f3dAr)" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <path d="M456 98 L550 90" marker-end="url(#f3dAr)" stroke="#5E1139" stroke-dasharray="5 4"/>
+          <rect x="60" y="160" width="700" height="14" rx="2" fill="#FFFFFF"/>
+          <path d="M130 160 L130 167"/>
+          <path d="M200 160 L200 167"/>
+          <path d="M270 160 L270 167"/>
+          <path d="M340 160 L340 167"/>
+          <path d="M410 160 L410 167"/>
+          <path d="M480 160 L480 167"/>
+          <path d="M550 160 L550 167"/>
+          <path d="M620 160 L620 167"/>
+          <path d="M690 160 L690 167"/>
+        </g>
+        <text class="f3dH" x="30" y="36">SEVEN OF THE TEN CARDS, AND THE RULER</text>
+        <text class="f3dL" x="108" y="80" text-anchor="middle">policy</text>
+        <text class="f3dL" x="216" y="96" text-anchor="middle">premium</text>
+        <text class="f3dL" x="138" y="128" text-anchor="middle">claim</text>
+        <text class="f3dL" x="608" y="80" text-anchor="middle">pan</text>
+        <text class="f3dL" x="716" y="100" text-anchor="middle">oven</text>
+        <text class="f3dL" x="628" y="128" text-anchor="middle">kitchen</text>
+        <text class="f3dB" x="404" y="104" text-anchor="middle">cover</text>
+        <text class="f3dN" x="30" y="208">Measure: policy to premium, policy to oven. Then try to place "cover" so that both groups are happy.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the card that will not settle is the reason session 4 exists</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Write ten words on ten cards.</strong> Three from one part of your work, three from another, three everyday ones, and one that has two meanings.</p>
+        <div class="prompt-box good"><span class="label">★ An Inkwell set</span>policy  premium  claim
+pan  oven  kitchen
+morning  Monday  week
+cover</div>
+      </div>
+      <div class="step">
+        <p><strong>Place them without talking.</strong> The rule: the easier it is to swap two words in a real sentence, the closer they go.</p>
+      </div>
+      <div class="step">
+        <p><strong>Measure three distances</strong> with the ruler: one close pair, one distant pair, and one pair of opposites. Did you put the opposites far apart? Try swapping them in a sentence, and see whether the rule agrees with you.</p>
+      </div>
+      <div class="step">
+        <p><strong>Place the word with two meanings.</strong> Try three positions. Write down which group is unhappy each time.</p>
+        <div class="prompt-box good"><span class="label">★ The note to keep</span>word: cover
+near "policy": wrong for the kitchen customers
+near "pan": wrong for the insurance customers
+in the middle: close to nobody</div>
+      </div>
+      <div class="step">
+        <p><strong>Ask whose library this is.</strong> Would a colleague in another department have made the same map? Move one card to where they would put it, and say why.</p>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Do not fix the middle card.</strong> The model does not fix it either. It stores one compromise and lets the sentence do the rest. Bring the sheet to session 4.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 4</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Find a word your organisation uses in a private sense.</strong> Ask an assistant what it means with no context, then again after one defining sentence.</li>
+      <li><strong>Write two sentences in which the same word means different things,</strong> and underline the words that tell you which is which.</li>
+      <li><strong>Look for a pair of opposites</strong> that could be confused by a search tool in your work, such as "approved" and "rejected".</li>
+      <li><strong>Note how far back you had to look</strong> in your underlined sentences. Session 4 gives the machine the same ability.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Foundations session 3 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">1 · Why are "happy" and "sorry" close together in the bench model?</p>
+      <button class="qopt" type="button">A · The model made a mistake</button>
+      <button class="qopt" type="button">B · They have similar spellings</button>
+      <button class="qopt" type="button">C · They mean the same</button>
+      <button class="qopt" type="button">D · They fit the same gaps in sentences</button>
+      <p class="qwhy">Closeness comes from use. "I am so happy" and "I am so sorry" share everything except one word.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">2 · How many stored rows does the model have for the token "bank"?</p>
+      <button class="qopt" type="button">A · Two, one for each meaning</button>
+      <button class="qopt" type="button">B · One</button>
+      <button class="qopt" type="button">C · One for every sentence it read</button>
+      <button class="qopt" type="button">D · None; it is worked out each time</button>
+      <p class="qwhy">One row, always the same. Meaning in context is made while reading, by adding information from the earlier words.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">3 · In the bench model "bank" is closer to "river" than to "money". What is the best reading?</p>
+      <button class="qopt" type="button">A · The model is broken</button>
+      <button class="qopt" type="button">B · Rivers matter more than money</button>
+      <button class="qopt" type="button">C · The training books used "bank" mostly for the edge of a river</button>
+      <button class="qopt" type="button">D · The word "money" is not in its list</button>
+      <p class="qwhy">The map reflects the text it learned from. Different text would give a different map, with the same machinery.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Embeddings as learned rows, 512 to 768 numbers long</span><span class="note">Vaswani et al., 2017, section 3.4, and OpenAI's GPT-2 configuration</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every neighbour and closeness score</span><span class="note">Computed from the bench model's token table; printed in Builder session 3</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Meaning pushed by context</span><span class="note">Grant Sanderson, 3Blue1Brown, April 2024, the "mole" and "tower" examples; read at source</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The king and queen regularity</span><span class="note">Reported from the older word-vector literature; holds for some pairs only</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The two cover messages</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Foundations session 3 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Embedding</b><span>A row of numbers per token: an address on a map.</span></div>
+      <div class="cheat-item"><b>Near</b><span>Used alike. Not "means the same", not "agrees".</span></div>
+      <div class="cheat-item"><b>Opposites</b><span>Often neighbours: happy and sorry, 0.59.</span></div>
+      <div class="cheat-item"><b>Static</b><span>One stored row per token, fixed after training.</span></div>
+      <div class="cheat-item"><b>In context</b><span>The stored row, pushed by the words before it.</span></div>
+      <div class="cheat-item"><b>Bias</b><span>"bank": river 0.64, money 0.37. The library shows.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>One card would not settle. Session 4 lets the sentence decide: every word looks back over the ones before it and takes what it needs. This is attention, and you will watch it happen in a working model.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Foundations session 3 of 6 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="f2-text-becomes-pieces.html">← Prev: Text becomes pieces</a> &nbsp;·&nbsp; <a href="f4-looking-back.html">Next: Looking back: attention →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

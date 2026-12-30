@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 5 of 8. Split attention into heads and measure what eight trained ones do, show that attention without positions ignores word order, and hunt for an induction head that turns out to be missing.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Many heads and word order - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 5 of 8. Split attention into heads and measure what eight trained ones do, show that attention without positions ignores word order, and hunt for an induction head that turns out to be missing.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b5-many-heads-and-word-order.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Many heads and word order - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 5 of 8. Split attention into heads and measure what eight trained ones do, show that attention without positions ignores word order, and hunt for an induction head that turns out to be missing.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 5 · Many heads and word order - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 5 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 5 of 8</div>
+    <h1>Many heads and <span class="accent">word order</span></h1>
+    <p class="sub">The attention of session 4 has two holes. It produces one set of shares, although a word may need to follow several links at once. And it cannot tell "dog bites man" from "man bites dog". The repairs are simple, and once they are in we can do something more interesting: open a trained model, measure what its eight heads do, and look for a famous kind of head that turns out not to be there.</p>
+    <div class="chip-row">
+      <span class="chip level">🟠 Hands-on</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">JavaScript in the page, on a trained model</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Heads, order, a hunt</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: open the model</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">From here on the code uses the bench model: 234,752 numbers, two layers with four heads each, trained on ten public-domain novels. Its machinery is GPT-2's in miniature, so what you learn about its parts carries over. What you learn about its habits does not, and that difference is one of tonight's subjects. We will describe what we measure, and resist naming more than the numbers support.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> Three measurements you made on a real trained model: what each head favours, how much the prediction depends on word order, and a negative result. You will be able to explain why a negative result here does not contradict the papers that found one.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers multi-head attention</span>
+      <h2>Split the width, look several ways</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Cut the 64 numbers into four groups of 16. Each group gets its own queries, keys and values, and does attention on its own. Then put the four outputs side by side and mix them with one more table. The cost is about the same as one wide head.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Where the last bank looks in the river bank and the city bank, for each of the eight heads. Layer 1: head 1 river 0.239, head 2 city 0.410, head 3 the 0.486, head 4 the 0.658. Layer 2: head 1 and 0.442, head 2 the 0.611, head 3 city 0.364, head 4 city 0.304.">
+        <defs>
+          <filter id="b5aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b5aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b5aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b5aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b5aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b5aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="48" width="820" height="44" rx="8" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="150" y="120" width="72" height="28" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="150" y="162" width="123" height="28" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="150" y="204" width="146" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="150" y="246" width="197" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="520" y="120" width="133" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="520" y="162" width="183" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="520" y="204" width="109" height="28" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="520" y="246" width="91" height="28" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+        </g>
+        <text class="b5aL" x="440" y="75" text-anchor="middle">the    river    bank    and    the    city    bank</text>
+        <text class="b5aH" x="30" y="30">WHERE THE LAST "BANK" LOOKS HARDEST</text>
+        <text class="b5aA" x="140" y="139" text-anchor="end">L1 H1</text>
+        <text class="b5aA" x="140" y="181" text-anchor="end">L1 H2</text>
+        <text class="b5aA" x="140" y="223" text-anchor="end">L1 H3</text>
+        <text class="b5aA" x="140" y="265" text-anchor="end">L1 H4</text>
+        <text class="b5aA" x="510" y="139" text-anchor="end">L2 H1</text>
+        <text class="b5aA" x="510" y="181" text-anchor="end">L2 H2</text>
+        <text class="b5aA" x="510" y="223" text-anchor="end">L2 H3</text>
+        <text class="b5aA" x="510" y="265" text-anchor="end">L2 H4</text>
+        <text class="b5aL" x="232" y="139">"river" 0.239</text>
+        <text class="b5aL" x="283" y="181">"city" 0.410</text>
+        <text class="b5aL" x="306" y="223">"the" 0.486</text>
+        <text class="b5aL" x="357" y="265">"the" 0.658</text>
+        <text class="b5aL" x="663" y="139">"and" 0.442</text>
+        <text class="b5aL" x="713" y="181">"the" 0.611</text>
+        <text class="b5aL" x="639" y="223">"city" 0.364</text>
+        <text class="b5aL" x="621" y="265">"city" 0.304</text>
+        <text class="b5aN" x="30" y="312">Pink: the word that tells you which bank it is. Three heads go to "city", one to "river", the wrong bank for this question. Each bar is</text>
+        <text class="b5aN" x="30" y="330">only the largest of seven shares, measured on the bench model.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - same word, same sentence, eight heads, four different favourites</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Habits, measured<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>One sentence is an anecdote, so step 2 runs 40 passages the model never trained on. On average L1 H1 looks 10.5 tokens back and L1 H2 only 1.6. L2 H4 puts 0.19 of its weight on pronouns, where an even spread would give 0.06. L2 H2 puts 0.18 on little words like "the", against 0.07.</p>
+        <p>Those are descriptions, not explanations. "The pronoun head" is a nickname for an average. Others sit close to the even line on everything we measured, and that is normal.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>How many heads<span class="mini">1 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The 2017 paper used 8 heads of 64 numbers. GPT-2 small uses 12 of 64, in each of 12 layers: 144 heads. The authors' reason for having several was that a single head averages everything into one blend, and averaging blurs.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers positions</span>
+      <h2>Attention does not know the order</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Swap two words in session 4's tables and their rows simply move. Every score is the same, so the last word's blend is the same. Without help, attention sees a bag of words.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two ways to add order. Left: absolute positions, a second row of numbers for position 1, 2, 3 is added to each token&#x27;s row before the first layer. Right: rotation, each query and key is turned by an angle that grows with its position, so the score depends only on how far apart they are: positions 5 and 3 score 1.6074, positions 50 and 48 score 1.6074, positions 5 and 1 score minus 1.3467.">
+        <defs>
+          <filter id="b5bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b5bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b5bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b5bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b5bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b5bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b5bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b5bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="390" height="200" rx="10" fill="#F4F2FF" transform="rotate(-0.2 225 150)" stroke="#725BE6"/>
+          <rect x="460" y="50" width="390" height="200" rx="10" fill="#FEF0F5" transform="rotate(0.2 655 150)" stroke="#5E1139"/>
+          <rect x="56" y="86" width="96" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="176" y="86" width="96" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="296" y="86" width="96" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="56" y="146" width="96" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="176" y="146" width="96" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="296" y="146" width="96" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="560" cy="160" r="58" fill="#FFFFFF"/>
+          <path d="M560 160 L606 124" marker-end="url(#b5bAr)" stroke="#5E1139" stroke-width="3"/>
+          <path d="M560 160 L612 178" marker-end="url(#b5bAr)" stroke="#725BE6" stroke-width="3"/>
+        </g>
+        <text class="b5bH" x="46" y="74">Added: GPT-2 and our bench</text>
+        <text class="b5bB" x="640" y="74">Turned: RoPE</text>
+        <text class="b5bL" x="104" y="107" text-anchor="middle">dog</text>
+        <text class="b5bL" x="224" y="107" text-anchor="middle">bites</text>
+        <text class="b5bL" x="344" y="107" text-anchor="middle">man</text>
+        <text class="b5bL" x="104" y="167" text-anchor="middle">seat 1</text>
+        <text class="b5bL" x="224" y="167" text-anchor="middle">seat 2</text>
+        <text class="b5bL" x="344" y="167" text-anchor="middle">seat 3</text>
+        <text class="b5bL" x="104" y="136" text-anchor="middle">+</text>
+        <text class="b5bL" x="224" y="136" text-anchor="middle">+</text>
+        <text class="b5bL" x="344" y="136" text-anchor="middle">+</text>
+        <text class="b5bL" x="46" y="210">One learned row per position.</text>
+        <text class="b5bS" x="46" y="232">GPT-2 has 1,024 of them, and no more.</text>
+        <text class="b5bB" x="640" y="106">query at 5, key at 3</text>
+        <text class="b5bB" x="640" y="124">1.6074</text>
+        <text class="b5bB" x="640" y="150">query at 50, key at 48</text>
+        <text class="b5bB" x="640" y="168">1.6074</text>
+        <text class="b5bB" x="640" y="194">query at 5, key at 1</text>
+        <text class="b5bB" x="640" y="212">-1.3467</text>
+        <text class="b5bN" x="30" y="290">Same distance, same score, wherever the pair sits in the text. That is the property Jianlin Su and colleagues designed in 2021, and most</text>
+        <text class="b5bN" x="30" y="308">open models published since use it. The numbers are from step 4, with one pair of arrows and an angle of 0.3 per position.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - either write the seat number on the token, or turn the arrows so that only the distance counts</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Dog bites man<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Step 3 asks the bench model for the word after "dog bites man." and "man bites dog." With positions the two sets of odds differ by 0.1446, on a scale where 0 means identical and 1 means nothing in common. With positions and mask switched off: 0.0000. Not small, zero.</p>
+        <p>We turn off the mask as well because the mask itself leaks some order: the second word can see the first and not the reverse. Published experiments report that models trained without positions can learn from that leak.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Three ways to add it<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The 2017 paper added fixed wave patterns, sines and cosines of different speeds; step 4 prints the first three positions. GPT-2 learned one row per position, which is simple and stops dead at position 1,024. RoPE turns each query and key by an angle set by its position. When two arrows are both turned by the same extra amount, the angle between them does not change, so the score depends on the distance only.</p>
+        <p>None of them makes a model good at texts longer than it was trained on. That needs training too.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers induction heads</span>
+      <h2>Hunting for a head that copies</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">In 2022 Catherine Olsson and colleagues at Anthropic described heads that complete repeats: having seen A then B, on meeting A again they look at B. They argued that such heads account for much of a model's ability to pick up a pattern from its own context.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The induction pattern and the result of the hunt. Pattern: in A B then later A, an induction head looks at B, the token after the earlier A, and raises B as the next guess. The hunt in the bench model on repeated random tokens: the largest attention on that spot is 0.021, and the loss on the second pass, 13.35, is no lower than on the first, 13.15.">
+        <defs>
+          <filter id="b5cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b5cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b5cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b5cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b5cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b5cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b5cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b5cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b5cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="70" width="78" height="38" rx="6" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="132" y="70" width="78" height="38" rx="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="224" y="70" width="78" height="38" rx="6" fill="#FFFFFF"/>
+          <rect x="316" y="70" width="78" height="38" rx="6" fill="#FFFFFF"/>
+          <rect x="408" y="70" width="78" height="38" rx="6" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="500" y="70" width="78" height="38" rx="6" fill="#FEF2F2" stroke="#CBC6E0"/>
+          <path d="M447 66 C420 26 220 22 176 64" marker-end="url(#b5cAr)" stroke="#5E1139" stroke-width="2.5"/>
+          <rect x="620" y="50" width="230" height="200" rx="10" fill="#F4F2FF" transform="rotate(0.3 735 150)" stroke="#725BE6"/>
+        </g>
+        <text class="b5cL" x="79" y="94" text-anchor="middle">mr.</text>
+        <text class="b5cB" x="171" y="94" text-anchor="middle">dilber</text>
+        <text class="b5cL" x="263" y="94" text-anchor="middle">went</text>
+        <text class="b5cL" x="355" y="94" text-anchor="middle">out</text>
+        <text class="b5cL" x="447" y="94" text-anchor="middle">mr.</text>
+        <text class="b5cA" x="539" y="94" text-anchor="middle">?</text>
+        <text class="b5cL" x="40" y="146">An induction head at the second "mr." looks at the token</text>
+        <text class="b5cL" x="40" y="166">that followed the first one, and votes for it.</text>
+        <text class="b5cS" x="40" y="194">It takes two heads in two layers: one that notes "what came before me",</text>
+        <text class="b5cS" x="40" y="212">and a later one that searches those notes.</text>
+        <text class="b5cH" x="636" y="78">THE HUNT</text>
+        <text class="b5cL" x="636" y="104">best head: 0.021</text>
+        <text class="b5cS" x="636" y="122">a clear one would be near 1</text>
+        <text class="b5cL" x="636" y="154">loss, first pass: 13.15</text>
+        <text class="b5cL" x="636" y="174">loss, second pass: 13.35</text>
+        <text class="b5cS" x="636" y="196">repeating did not help</text>
+        <text class="b5cH" x="636" y="228">Not here.</text>
+        <text class="b5cN" x="30" y="286">Sequences of 20 random tokens, repeated once, ten times over. The sentence is a constructed example.</text>
+        <text class="b5cN" x="30" y="306">A model that could copy would score far better on the second pass.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - found in many small models with two layers and more; absent in this one</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What we found: nothing<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The test uses random tokens repeated once, so that no knowledge of English can help. An induction head would put most of its weight on one particular spot. The best of our eight puts 0.021 there, less than an even spread would. And the second pass is not easier than the first.</p>
+        <p>Is the paper wrong? No. The model has the two layers it needs, but it is tiny, was trained for minutes on ten books, and its loss may not reward copying enough. The paper's evidence is strongest for small attention-only models, and the authors call their evidence for large models with MLPs more correlational. What our result shows is narrower: this kind of head is not automatic.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>A colleague reads about attention heads and proposes to monitor "the policy head" of the help desk assistant. Three questions first. Measured on how many texts? Compared with an even spread? And what happens to the answers when it is switched off? The third is the one that turns a description into evidence, and session 8 has the switch.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Open the model and look</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Everything here runs in the page on the trained weights. Change the sentences freely; keep them lower case and old-fashioned for sensible behaviour.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build: split into heads, measure their habits, remove positions, turn a query and a key, hunt for an induction head.">
+        <defs>
+          <filter id="b5dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b5dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b5dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b5dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b5dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b5dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b5dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 103 90)" stroke="#725BE6"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)" stroke="#725BE6"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)" stroke="#725BE6"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 607 90)" stroke="#725BE6"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 775 90)" stroke="#5E1139"/>
+          <path d="M178 90 L194 90" marker-end="url(#b5dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b5dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b5dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b5dAr)"/>
+        </g>
+        <text class="b5dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b5dH" x="44" y="82">1 split</text>
+        <text class="b5dH" x="212" y="82">2 habits</text>
+        <text class="b5dH" x="380" y="82">3 lose order</text>
+        <text class="b5dH" x="548" y="82">4 turn</text>
+        <text class="b5dB" x="716" y="82">5 hunt</text>
+        <text class="b5dS" x="44" y="104">64 = 4 × 16</text>
+        <text class="b5dS" x="212" y="104">40 unseen texts</text>
+        <text class="b5dS" x="380" y="104">dog bites man</text>
+        <text class="b5dS" x="548" y="104">only distance</text>
+        <text class="b5dB" x="716" y="104">copying heads</text>
+        <text class="b5dN" x="30" y="176">Step 2 takes a few seconds: it runs 40 passages through every head.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every step runs the trained model, except step 4, which fits on paper</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Eight heads, one word.</strong> Where does the last "bank" look?</p>
+        <div class="hlw-run" data-title="Step 1 · split one vector across heads"><script type="text/plain">
+const ids = HLW.encode("the river bank and the city bank"), run = HLW.forward(ids);
+const tok = ids.map(i => HLW.vocab[i].trim());
+print(tok.length, "tokens;", HLW.cfg.d, "numbers per token, split into", HLW.cfg.heads, "heads of", HLW.cfg.d / HLW.cfg.heads);
+run.layers.forEach((heads, l) => heads.forEach((h, n) => {
+  const row = h.att[ids.length - 1], best = row.indexOf(Math.max(...row));
+  print("L" + (l + 1) + " H" + (n + 1), "last 'bank' looks hardest at", ("'" + tok[best] + "' #" + (best + 1)).padEnd(12), row[best].toFixed(3));
+}));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Habits over 40 passages.</strong> Compare every number with the bottom line before you call it a habit.</p>
+        <div class="hlw-run" data-title="Step 2 · what each head does over 40 unseen passages"><script type="text/plain">
+const pronoun = new Set([" he", " she", " i", " they", " we", " it", " you", " him", " them", " me", " who"]), article = new Set([" the", " a", " an", " his", " her", " my", " their", " your", " its", " this", " that"]);
+const far = {}, pro = {}, art = {}; let rows = 0, even = 0, evenA = 0;
+for (const w of HLW.passages) {
+  const o = HLW.forward(w), isP = w.map(i => pronoun.has(HLW.vocab[i])), isA = w.map(i => article.has(HLW.vocab[i]));
+  o.layers.forEach((heads, l) => heads.forEach((h, n) => { const key = "L" + (l + 1) + " H" + (n + 1);
+    for (let t = 1; t < w.length; t++) for (let u = 0; u <= t; u++) {
+      far[key] = (far[key] || 0) + h.att[t][u] * (t - u);
+      if (isP[u]) pro[key] = (pro[key] || 0) + h.att[t][u];
+      if (isA[u]) art[key] = (art[key] || 0) + h.att[t][u];
+    } }));
+  for (let t = 1; t < w.length; t++) { rows++; for (let u = 0; u <= t; u++) { if (isP[u]) even += 1 / (t + 1); if (isA[u]) evenA += 1 / (t + 1); } }
+}
+print("head    tokens back    on pronouns    on little words like 'the'");
+for (const k in far) print(k, (far[k] / rows).toFixed(1).padStart(12), (pro[k] / rows).toFixed(2).padStart(14), (art[k] / rows).toFixed(2).padStart(14));
+print("if it looked evenly", (even / rows).toFixed(2).padStart(13), (evenA / rows).toFixed(2).padStart(14));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Lose the order.</strong> Then try leaving the mask on and see how much order comes back.</p>
+        <div class="hlw-run" data-title="Step 3 · without positions, order disappears"><script type="text/plain">
+const a = HLW.encode("dog bites man"), b = HLW.encode("man bites dog");
+const last = (x, o) => HLW.forward(x.concat(HLW.encode(".")), o).probs[x.length];
+const gap = o => { const p = last(a, o), q = last(b, o); return p.reduce((s, v, i) => s + Math.abs(v - q[i]), 0) / 2; };
+print("tokens:", a.length, b.length);
+print("difference between the two predictions, positions on: ", gap({}).toFixed(4));
+print("difference between the two predictions, positions off:", gap({ positions: false, mask: false }).toFixed(4));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Sines, and turning.</strong> Predict the score for a query at 7 and a key at 5.</p>
+        <div class="hlw-run" data-title="Step 4 · sinusoids and rotation"><script type="text/plain">
+const pe = (pos, d) => Array.from({ length: d }, (_, i) => { const w = pos / 10000 ** (2 * Math.floor(i / 2) / d); return i % 2 ? Math.cos(w) : Math.sin(w); });
+for (const p of [0, 1, 2]) print("position", p, "[" + pe(p, 4).map(v => v.toFixed(3)).join(", ") + "]");
+const turn = ([x, y], angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+const q = [1, 2], k = [2, 1], dot = (u, v) => u[0] * v[0] + u[1] * v[1];
+for (const [m, n] of [[5, 3], [50, 48], [5, 1]]) print("query at", m, " key at", n, " score", dot(turn(q, m * 0.3), turn(k, n * 0.3)).toFixed(4));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>The hunt.</strong> The loss figures at the end are the more convincing half.</p>
+        <div class="hlw-run" data-title="Step 5 · hunt for an induction head"><script type="text/plain">
+function mulberry(seed) { return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const r = mulberry(5), N = 20, sums = {}; let first = 0, second = 0;
+for (let n = 0; n < 10; n++) {
+  const half = Array.from({ length: N }, () => 100 + Math.floor(r() * 1500)), out = HLW.forward(half.concat(half));
+  out.layers.forEach((hs, l) => hs.forEach((h, i) => { for (let t = N; t < 2 * N - 1; t++) { const key = "L" + (l + 1) + " H" + (i + 1); sums[key] = (sums[key] || 0) + h.att[t][t - N + 1] / (10 * (N - 1)); } }));
+  first += out.loss.slice(0, N - 1).reduce((a, b) => a + b, 0) / (10 * (N - 1)); second += out.loss.slice(N).reduce((a, b) => a + b, 0) / (10 * (N - 1));
+}
+for (const k in sums) print(k, "attention on the token after the earlier copy:", sums[k].toFixed(3));
+print("loss, first pass", first.toFixed(2), "  loss, second pass", second.toFixed(2));
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Write the null down.</strong> "We looked for X with method Y and did not find it" is a result. It tells the next person what is not automatic, and it is the entry most often missing from a report.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 6</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Add a category to step 2,</strong> such as punctuation, and find the head that favours it most. Remember the even line.</li>
+      <li><strong>Find two four-word sentences</strong> with the same words in a different order whose predictions differ by more than 0.1446.</li>
+      <li><strong>Work out the RoPE score by hand</strong> for query [1, 0] and key [1, 0] at a distance of one step of 0.3.</li>
+      <li><strong>Take three pairs of numbers</strong> such as [1, 0, 2, 1] and [0, 3, -1, 0] and add them. Session 6 is built on that.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 5 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">1 · Switching off positions and mask made "dog bites man." and "man bites dog." give identical odds. Why?</p>
+      <button class="qopt" type="button">A · The model has not learned the word "bites"</button>
+      <button class="qopt" type="button">B · Both sentences mean the same</button>
+      <button class="qopt" type="button">C · The temperature was zero</button>
+      <button class="qopt" type="button">D · The blend is a sum over the same rows, and a sum does not depend on order</button>
+      <p class="qwhy">Without positions and without the mask, attention at the last token sees the same set of keys and values in both cases.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">2 · L2 H4 puts 0.19 of its weight on pronouns. What must you know before calling that a habit?</p>
+      <button class="qopt" type="button">A · The model's total loss</button>
+      <button class="qopt" type="button">B · What share it would get by looking evenly</button>
+      <button class="qopt" type="button">C · How many layers there are</button>
+      <button class="qopt" type="button">D · Who trained it</button>
+      <p class="qwhy">0.19 means little alone. An even spread gives 0.06 on these passages, so about three times as much.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">3 · The hunt found no induction head. What is a fair conclusion?</p>
+      <button class="qopt" type="button">A · Induction heads do not exist</button>
+      <button class="qopt" type="button">B · The code must be wrong</button>
+      <button class="qopt" type="button">C · This model, with this training, did not form one</button>
+      <button class="qopt" type="button">D · Two layers are never enough</button>
+      <p class="qwhy">The published work found them in many small models. A null in one tiny model shows that they are not automatic.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Multi-head attention, 8 heads of 64, sine and cosine positions</span><span class="note">Vaswani et al., 2017, sections 3.2.2 and 3.5, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Rotary positions</span><span class="note">Su et al., "RoFormer", 2021, abstract read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Induction heads and the strength of the evidence</span><span class="note">Olsson et al., "In-context Learning and Induction Heads", 2022, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every habit, gap and loss on this page</span><span class="note">Computed by the code on this page from the bench model</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">"Most open models use rotary positions"</span><span class="note">Reported; check the model card of the one you use</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Learning order from the mask alone</span><span class="note">Reported from the literature, not tested here</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 5 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Heads</b><span>Split the width, attend separately, mix.</span></div>
+      <div class="cheat-item"><b>Habit</b><span>An average with a baseline next to it.</span></div>
+      <div class="cheat-item"><b>No positions, no mask</b><span>Difference 0.0000. A bag of words.</span></div>
+      <div class="cheat-item"><b>Added or turned</b><span>GPT-2 adds a learned row. RoPE turns, distance only.</span></div>
+      <div class="cheat-item"><b>Induction</b><span>A B ... A: look at B. Not found here, 0.021.</span></div>
+      <div class="cheat-item"><b>Evidence</b><span>Switch the head off and see what changes.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Attention is now complete, and it is less than a quarter of GPT-2's numbers. Session 6 builds the rest of the block: the running notes, the step that keeps them in range, and the part that does the most storing.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 5 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b4-self-attention-by-hand.html">← Prev: Self-attention by hand</a> &nbsp;·&nbsp; <a href="b6-the-block-and-the-residual-stream.html">Next: The block and the residual stream →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 8 of 8. Type a sentence into a small trained transformer and see every attention weight, computed live. Change river to money, switch off the mask, silence a head, and score the damage on 40 unseen passages.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="The look-back bench - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 8 of 8. Type a sentence into a small trained transformer and see every attention weight, computed live. Change river to money, switch off the mask, silence a head, and score the damage on 40 unseen passages.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b8-the-look-back-bench.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The look-back bench - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 8 of 8. Type a sentence into a small trained transformer and see every attention weight, computed live. Change river to money, switch off the mask, silence a head, and score the damage on 40 unseen passages.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 8 · The look-back bench - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 8 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 8 of 8</div>
+    <h1>The <span class="accent">look-back</span> bench</h1>
+    <p class="sub">Seven sessions of parts, now running as one machine. Type a sentence and every score, weight and guess below is computed in your browser from numbers trained for this page. You can click any cell to see the arithmetic behind it, change one word and watch the weights move, and pull out a part to see what it was worth. Some of what you find will be less tidy than the textbook picture. That is the point of having a bench.</p>
+    <div class="chip-row">
+      <span class="chip level">🔴 Advanced</span>
+      <span class="chip audience">Everyone who finished sessions 4 to 6</span>
+      <span class="chip audience">Runs in the page, no account</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-13 · The machine, the reading</span>
+      <span class="a3" style="flex:5">13-40 · The bench: four moves</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">The model here is small on purpose: two layers, four heads each, trained on ten novels from Project Gutenberg that were chosen because "bank" appears in them both as a river's edge and as a money house. It writes like a confused Dickens and has never seen an insurance policy. What it shares with the large ones is the arithmetic: the same embedding, the same queries and keys, the same mask, the same loss.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> Three measured facts and one warning. The weight on "river" is twice the weight on "money" in the same slot. Reading ahead costs as much as having no attention at all. The head that looks at "river" is the cheapest one to remove. And the warning: a head that looks at the right word is not proof that the answer depends on it.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the machine on the bench</span>
+      <h2>Seven sessions in one row of boxes</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Nothing on this page is new. Your sentence is cut into tokens, each token becomes 64 numbers, two layers let the tokens read each other and think it over, and the last vector is compared with the whole token table to give odds.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="What the bench computes. Your sentence becomes token ids; each id picks a row of 64 numbers and a position row is added; layer 1 with four heads and an MLP; layer 2 with four heads and an MLP; the result is compared with all 2,048 rows of the token table to give odds. Below, what was trained: ten public-domain novels, 2,412,928 tokens, 12,000 steps, 234,752 numbers.">
+        <defs>
+          <filter id="b8aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="b8aHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="b8aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b8aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b8aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b8aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b8aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b8aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b8aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b8aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="110" height="70" rx="7" fill="#FFFFFF" transform="rotate(-0.8 85 95)"/>
+          <rect x="170" y="60" width="130" height="70" rx="7" fill="#F4F2FF" transform="rotate(0.6 235 95)" stroke="#725BE6"/>
+          <rect x="330" y="46" width="170" height="98" rx="9" fill="#FFFFFF" transform="rotate(-0.4 415 95)" stroke="#725BE6"/>
+          <rect x="530" y="46" width="170" height="98" rx="9" fill="#FFFFFF" transform="rotate(0.4 615 95)" stroke="#725BE6"/>
+          <rect x="730" y="60" width="120" height="70" rx="7" fill="#F7A8C4" transform="rotate(-0.6 790 95)" stroke="#5E1139"/>
+          <path d="M143 95 L164 95" marker-end="url(#b8aAr)"/>
+          <path d="M303 95 L324 95" marker-end="url(#b8aAr)"/>
+          <path d="M503 95 L524 95" marker-end="url(#b8aAr)"/>
+          <path d="M703 95 L724 95" marker-end="url(#b8aAr)"/>
+          <rect x="344" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="380" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="416" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="452" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="544" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="580" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="616" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="652" y="74" width="30" height="26" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="344" y="108" width="138" height="24" rx="5" fill="#F4F2FF"/>
+          <rect x="544" y="108" width="138" height="24" rx="5" fill="#F4F2FF"/>
+          <rect x="30" y="190" width="820" height="74" rx="10" fill="url(#b8aHc)" transform="rotate(0.1 440 227)"/>
+        </g>
+        <text class="b8aL" x="42" y="90">token ids</text>
+        <text class="b8aS" x="42" y="108">session 2</text>
+        <text class="b8aL" x="182" y="84">embedding</text>
+        <text class="b8aL" x="182" y="100">+ position</text>
+        <text class="b8aS" x="182" y="118">sessions 3, 5</text>
+        <text class="b8aH" x="344" y="66">LAYER 1</text>
+        <text class="b8aH" x="544" y="66">LAYER 2</text>
+        <text class="b8aA" x="359" y="91" text-anchor="middle">H1</text>
+        <text class="b8aA" x="395" y="91" text-anchor="middle">H2</text>
+        <text class="b8aA" x="431" y="91" text-anchor="middle">H3</text>
+        <text class="b8aA" x="467" y="91" text-anchor="middle">H4</text>
+        <text class="b8aA" x="559" y="91" text-anchor="middle">H1</text>
+        <text class="b8aA" x="595" y="91" text-anchor="middle">H2</text>
+        <text class="b8aA" x="631" y="91" text-anchor="middle">H3</text>
+        <text class="b8aA" x="667" y="91" text-anchor="middle">H4</text>
+        <text class="b8aS" x="356" y="124">MLP, session 6</text>
+        <text class="b8aS" x="556" y="124">MLP, session 6</text>
+        <text class="b8aB" x="742" y="90">2,048 odds</text>
+        <text class="b8aB" x="742" y="108">sessions 1, 3</text>
+        <rect x="44" y="200" width="792" height="54" rx="4" fill="#FFFFFF"/>
+        <text class="b8aH" x="56" y="220">WHERE THE NUMBERS CAME FROM</text>
+        <text class="b8aL" x="56" y="242">10 public-domain novels · 2,412,928 training tokens · 12,000 steps · 234,752 trained numbers · seed 20261230</text>
+        <text class="b8aS" x="334" y="164">heads: sessions 4 and 5</text>
+        <text class="b8aN" x="30" y="306">Two layers of four heads. GPT-2 small has 12 of 12 and 124,439,808 numbers. The arithmetic in each box is the same kind.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every box is a session you have already done; the bench only runs them in order</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What is real, and what is small<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Real: every weight came out of a training run with a fixed seed, and the page multiplies them out while you watch. The same arithmetic was run separately in Python and the two agree to better than one part in a million on 292,279 numbers.</p>
+        <p>Small: 234,752 trained numbers against 124,439,808 in GPT-2 small, a vocabulary of 2,048 tokens against 50,257, and lower case only. The weights are stored as whole numbers from -127 to 127 with a scale per row, which is a mild rounding. Treat what the heads do here as true of this model. Larger models have many more heads, and theirs differ.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Rebuild it yourself<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The training script needs a laptop, about ten minutes and no graphics card. It downloads nothing by itself: you point it at the ten Project Gutenberg text files, it learns 2,000 token merges, trains for 12,000 steps and writes the weight file this page loads. Another seed would give other heads with other habits, so expect the same mechanisms and different numbers.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Read it, change it, break it, silence it</h2>
+      <span class="tag demo">★ 26 min · everyone builds</span>
+    </div>
+    <p class="lede">Four moves, in order. Predict before each press; a bench only teaches when it can surprise you.</p>
+
+    <div class="hlw-bench" data-mode="full" data-head="1.1" data-presets="[[&quot;River, then bank&quot;, &quot;he went from the river to the bank&quot;], [&quot;Money, then bank&quot;, &quot;he went from the money to the bank&quot;], [&quot;Micawber&quot;, &quot;said mr. micawber, i am&quot;], [&quot;Help desk&quot;, &quot;the claim is open and the policy is new&quot;], [&quot;Repeated phrase&quot;, &quot;the clerk read the policy and the clerk read the&quot;]]"></div>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Reading one cell. The q of the word bank and the k of the word river, sixteen numbers each, are multiplied pair by pair and added, divided by 4, passed through softmax with the other seven readable words, and give 0.29.">
+        <defs>
+          <filter id="b8dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b8dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b8dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b8dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b8dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b8dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b8dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b8dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="60" width="150" height="40" rx="7" fill="#F4F2FF" transform="rotate(-0.6 105 80)" stroke="#725BE6"/>
+          <rect x="30" y="130" width="150" height="40" rx="7" fill="#F4F2FF" transform="rotate(0.6 105 150)" stroke="#725BE6"/>
+          <rect x="240" y="90" width="130" height="50" rx="7" fill="#FFFFFF" transform="rotate(0.5 305 115)"/>
+          <rect x="430" y="90" width="130" height="50" rx="7" fill="#FFFFFF" transform="rotate(-0.5 495 115)"/>
+          <rect x="620" y="90" width="230" height="50" rx="8" fill="#F7A8C4" transform="rotate(0.4 735 115)" stroke="#5E1139"/>
+          <path d="M184 80 L234 106" marker-end="url(#b8dAr)"/>
+          <path d="M184 150 L234 124" marker-end="url(#b8dAr)"/>
+          <path d="M374 115 L424 115" marker-end="url(#b8dAr)"/>
+          <path d="M564 115 L614 115" marker-end="url(#b8dAr)"/>
+        </g>
+        <text class="b8dH" x="30" y="36">ONE CELL, FOUR MOVES</text>
+        <text class="b8dL" x="42" y="85">q of "bank", 16 nos.</text>
+        <text class="b8dL" x="42" y="155">k of "river", 16 nos.</text>
+        <text class="b8dH" x="254" y="112">multiply, add</text>
+        <text class="b8dS" x="254" y="129">the dot product</text>
+        <text class="b8dH" x="444" y="112">divide by 4</text>
+        <text class="b8dS" x="444" y="129">√16</text>
+        <text class="b8dB" x="636" y="112">softmax over 8 readable</text>
+        <text class="b8dB" x="636" y="129">words: 0.29</text>
+        <text class="b8dN" x="30" y="216">Row = the word doing the looking. Column = the word being looked at. Each row adds up to 1. Hatched cells are blocked by the mask.</text>
+        <text class="b8dN" x="30" y="238">Every figure on this page can be reproduced with the buttons on the bench.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - click any cell and the bench shows this chain with its real numbers</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Read one cell.</strong> Start with "River, then bank", head L1 · H1. The bottom row is "bank"; its largest weight is on "river", 0.29. Read the arithmetic box: sixteen products, a sum, a division by 4, a softmax.</p>
+      </div>
+      <div class="step">
+        <p><strong>Pin, then change one word.</strong> Press "Pin this run, then change a word", then choose "Money, then bank". The weight in the same slot falls to 0.14. Type "office" instead and it is 0.18.</p>
+        <div class="prompt-box good"><span class="label">★ What to write down</span>fifth word    weight from "bank"    top guess for the next word
+river         0.29                  ,  18.5%
+office        0.18                  ,  19.0%
+money         0.14                  ,  19.0%</div>
+      </div>
+      <div class="step">
+        <p><strong>Break it.</strong> On "River, then bank", turn the mask off. The surprise on this sentence goes <em>down</em>, by 0.200. It looks like an improvement. Now press "Score 40 held-out passages": up by 1.356. Work out how both can be true before you read Part 3.</p>
+      </div>
+      <div class="step">
+        <p><strong>Silence a head.</strong> Restore everything, choose L1 · H4, silence it, and score the passages: +0.298, the most of any single head. Then silence L1 · H1, the one that looked at "river": +0.043.</p>
+        <div class="prompt-box good"><span class="label">★ The ladder, as the bench prints it</span>untouched                 3.895
+no division by sqrt(d)    +0.360
+no positions              +0.914
+mask off                  +1.356
+L1 H4 silenced            +0.298
+L1 H1 silenced            +0.043</div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>One sentence is one sample.</strong> With "Money, then bank", silencing L1 · H1 lowers the surprise by 0.035. On 40 passages it raises it. Always finish a claim about a part with the held-out score.</p>
+    </div>
+
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers what changing one word does</span>
+      <h2>The looking moves. The answer hardly does.</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The textbook example of attention is a word like "bank" that takes its meaning from its neighbours. The bench shows the first half of that story clearly, and is honest about the second.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Where the last word, bank, looks in layer 1 head 1, for three sentences that differ in one word. River: 0.29 on river. Office: 0.18 on office. Money: 0.14 on money.">
+        <defs>
+          <filter id="b8bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b8bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b8bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b8bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b8bV { font: 800 18px Inter, sans-serif; fill: #35277F; }
+        </style>
+        <g filter="url(#b8bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="330" y="60" width="406" height="34" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="330" y="124" width="252" height="34" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="330" y="188" width="196" height="34" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <path d="M330 48 L330 236" stroke="#CBC6E0"/>
+        </g>
+        <text class="b8bH" x="30" y="30">HOW HARD "BANK" LOOKS AT THE FIFTH WORD · layer 1, head 1</text>
+        <text class="b8bL" x="316" y="82" text-anchor="end">he went from the river to the bank</text>
+        <text class="b8bL" x="316" y="146" text-anchor="end">he went from the office to the bank</text>
+        <text class="b8bL" x="316" y="210" text-anchor="end">he went from the money to the bank</text>
+        <text class="b8bV" x="746" y="84">0.29</text>
+        <text class="b8bV" x="592" y="148">0.18</text>
+        <text class="b8bV" x="536" y="212">0.14</text>
+        <text class="b8bN" x="30" y="270">The next-word guess is a comma all three times, at 18.5, 19.0 and 19.0 percent. The looking moved; the prediction barely did.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - one word changed, and the weight on that word doubled or halved; nothing else in the slot moved</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What this head really does<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>It is tempting to call L1 · H1 the head that works out which bank is meant. The evidence supports something plainer. It looks a long way back, 10.5 tokens on average over the held-out passages, where the head beside it averages 1.6, and it settles on content words. "River" gets more than "office", and "office" more than "money".</p>
+        <p>Why should "river" win? In these ten books "bank" is mostly a riverbank: the token table itself puts "bank" closer to "river", at a cosine of 0.64, than to "money", at 0.37. The model's idea of a bank leans towards water before any sentence begins.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Is attention an explanation?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>This has been argued in print. In 2019 Sarthak Jain and Byron Wallace published "Attention is not Explanation", reporting that quite different attention patterns could give the same prediction. Sarah Wiegreffe and Yuval Pinter replied the same year with "Attention is not not Explanation", arguing that the answer depends on what you mean by explanation and proposing tests. The dispute is about what a weight entitles you to say. The bench lets you hold both views to the same standard: silence the head and measure.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers the breaks</span>
+      <h2>What each part was worth</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">A part's value is the damage done by removing it, measured on text the model has not seen. Forty passages of 64 tokens, four from the last twentieth of each book, were set aside before training.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Change in average surprise on 40 unseen passages, against 3.895 for the untouched model. Mask off plus 1.356. All eight heads silenced plus 1.344. No positions plus 0.914. No division by square root of d plus 0.360. Layer 1 head 4 silenced plus 0.298, head 2 plus 0.207, head 3 plus 0.129, head 1 plus 0.043. Layer 2 heads between plus 0.052 and plus 0.067.">
+        <defs>
+          <filter id="b8cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b8cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b8cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b8cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b8cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b8cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b8cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="300" y="46" width="461" height="20" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="300" y="76" width="457" height="20" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="300" y="106" width="311" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="136" width="122" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="166" width="101" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="196" width="70" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="226" width="44" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="256" width="23" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="286" width="19" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="300" y="316" width="15" height="20" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <path d="M300 40 L300 344" stroke="#CBC6E0"/>
+        </g>
+        <text class="b8cH" x="30" y="28">ADDED SURPRISE ON 40 UNSEEN PASSAGES, IN NATS · untouched model: 3.895</text>
+        <text class="b8cL" x="288" y="61" text-anchor="end">mask off</text>
+        <text class="b8cL" x="288" y="91" text-anchor="end">all eight heads silenced</text>
+        <text class="b8cL" x="288" y="121" text-anchor="end">no positions</text>
+        <text class="b8cL" x="288" y="151" text-anchor="end">no division by √d</text>
+        <text class="b8cL" x="288" y="181" text-anchor="end">L1 H4 silenced</text>
+        <text class="b8cL" x="288" y="211" text-anchor="end">L1 H2 silenced</text>
+        <text class="b8cL" x="288" y="241" text-anchor="end">L1 H3 silenced</text>
+        <text class="b8cL" x="288" y="271" text-anchor="end">L2 H1 silenced</text>
+        <text class="b8cL" x="288" y="301" text-anchor="end">L2 H3 silenced</text>
+        <text class="b8cL" x="288" y="331" text-anchor="end">L1 H1 silenced</text>
+        <text class="b8cB" x="771" y="61">+1.356</text>
+        <text class="b8cB" x="767" y="91">+1.344</text>
+        <text class="b8cA" x="621" y="121">+0.914</text>
+        <text class="b8cA" x="432" y="151">+0.360</text>
+        <text class="b8cA" x="411" y="181">+0.298</text>
+        <text class="b8cA" x="380" y="211">+0.207</text>
+        <text class="b8cA" x="354" y="241">+0.129</text>
+        <text class="b8cA" x="333" y="271">+0.067</text>
+        <text class="b8cA" x="329" y="301">+0.055</text>
+        <text class="b8cA" x="325" y="331">+0.043</text>
+        <text class="b8cN" x="30" y="374">L2 H4 adds 0.054 and L2 H2 adds 0.052. No single head is free, and no single head is the model.</text>
+        <text class="b8cN" x="30" y="396">Head L1 H1, the one that looks at "river", is the cheapest to lose.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - letting the model read ahead does as much damage as taking all its attention away</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>The Inkwell team is shown a heat map in which the assistant "looked at" the word "accommodation", and someone concludes that it read the policy. The bench says what that picture is worth: it shows where one head read from. Whether the answer depended on it takes a second test, and whether the policy says so takes a third, done with the policy open.</p>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Why reading ahead ruins it<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Turn the mask off and the token "the" can read the word after it. On a single sentence that can lower the surprise, because the answer has leaked into the question. But every head was trained on mixtures made only of earlier words. Fed a different mixture, the layers above misread it, and over 40 passages the loss climbs to 5.251, about the same as with no attention at all, 5.239.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the damage does not add up<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Silence the eight heads one at a time and the damages sum to about 0.91. Silence all eight together and it is 1.344. Heads cover for each other: while one is missing, others carry some of its load, and that cover disappears when they go together. The same thing makes single-head results in large models easy to over-read.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>After the last session</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Find a sentence of your own</strong> where L1 · H1 puts more than 0.35 on a word that is not the reader itself. Write down how far back that word is.</li>
+      <li><strong>Silence two heads together</strong> and score the passages. Is the damage the sum of the two single scores? Write one sentence on why it need not be.</li>
+      <li><strong>Type a sentence from your own work,</strong> then the same meaning in plain old-fashioned English. Compare the average surprise and explain the gap from the training text.</li>
+      <li><strong>Write a half-page note to a colleague</strong> titled "What an attention map does and does not prove", using two numbers from this bench.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 8 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · Turning the mask off lowered the surprise on one sentence by 0.200 and raised it on 40 passages by 1.356. What explains both?</p>
+      <button class="qopt" type="button">A · The bench is rounding badly</button>
+      <button class="qopt" type="button">B · Without the mask a token can read what comes next, which can flatter a score, but the model was never trained to be fed that way</button>
+      <button class="qopt" type="button">C · The model prefers long passages</button>
+      <button class="qopt" type="button">D · The mask only matters for the first word</button>
+      <p class="qwhy">Seeing the future leaks the answer into the score. It also feeds every head a mixture it never met in training, and over many passages that harm wins.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">2 · L1 · H1 is the head that looks at "river", and silencing it costs only 0.043. What follows?</p>
+      <button class="qopt" type="button">A · The head is broken</button>
+      <button class="qopt" type="button">B · The weight of 0.29 is wrong</button>
+      <button class="qopt" type="button">C · Looking at a word and depending on it are different claims, and need different tests</button>
+      <button class="qopt" type="button">D · Layer 1 is useless</button>
+      <p class="qwhy">An attention weight tells you where a head read from. What that reading was worth needs a test with the head removed.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · Which statement about this small model and a production model is fair?</p>
+      <button class="qopt" type="button">A · The arithmetic is of the same kind; the habits of individual heads must be measured in each model</button>
+      <button class="qopt" type="button">B · Heads do the same jobs in every model</button>
+      <button class="qopt" type="button">C · Nothing here applies to larger models</button>
+      <button class="qopt" type="button">D · A larger model does not use a mask</button>
+      <p class="qwhy">Embedding, queries, keys, mask, softmax and loss carry over. What each head has learned to look for does not.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every weight, score and guess on the bench</span><span class="note">Computed in the page; a separate Python run agrees to better than 1e-6 on 292,279 values</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The training text</span><span class="note">Ten Project Gutenberg texts, public domain in the USA: ids 289, 308, 76, 245, 74, 1661, 98, 963, 766, 1400</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">GPT-2 small, for scale</span><span class="note">OpenAI's published configuration; the count is worked out in session 6</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Attention weights as explanations</span><span class="note">Disputed in research: Jain and Wallace (2019) argue against, Wiegreffe and Pinter (2019) answer; both read at abstract level</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">What production models' heads do</span><span class="note">Not measured here</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 8 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>One cell</b><span>q dot k, divide by √d, softmax along the row.</span></div>
+      <div class="cheat-item"><b>River against money</b><span>0.29 against 0.14, same slot, same head.</span></div>
+      <div class="cheat-item"><b>The guess</b><span>A comma each time, 18.5 and 19.0 percent.</span></div>
+      <div class="cheat-item"><b>Mask off</b><span>Can flatter one sentence. Costs 1.356 on 40 passages.</span></div>
+      <div class="cheat-item"><b>Most useful head</b><span>L1 H4: +0.298 when silenced. L1 H1: +0.043.</span></div>
+      <div class="cheat-item"><b>The rule</b><span>Where it looked is not what it depended on. Remove and measure.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Where next</span>
+    <p>You have built the machine. Three neighbours take it further: <a href="https://phoebefu6.github.io/learn-llm-inference-with-phoebe/">LLM Inference</a> makes it fast and affordable to serve, <a href="https://phoebefu6.github.io/learn-rag-with-phoebe/">RAG</a> gives it something true to read, and <a href="https://phoebefu6.github.io/learn-fine-tuning-slm-with-phoebe/">Fine-Tuning Small Models</a> changes its weights for a job of your own.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 8 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b7-training-at-scale.html">← Prev: Training at scale</a> &nbsp;·&nbsp; <a href="../index.html">Course home</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-bench.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

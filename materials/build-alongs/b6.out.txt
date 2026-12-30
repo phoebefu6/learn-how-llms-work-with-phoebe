@@ -1,0 +1,42 @@
+== Step 1 · the residual stream only ever adds
+after attention [1,3,1,1]
+after the block [3,3,1,0]
+
+== Step 2 · layer norm by hand
+mean 2  variance 1  spread 1.000
+-1, 1, -1, 1
+mean 20  variance 100  spread 10.000
+-1, 1, -1, 1
+
+== Step 3 · the MLP: widen, cut the negatives, narrow
+[3,1] -> wide [3,1,2,-2] -> cut [3,1,2,0] -> out [7,1]
+[1,3] -> wide [1,3,-2,2] -> cut [1,3,0,2] -> out [1,7]
+[2,2] -> wide [2,2,0,0] -> cut [2,2,0,0] -> out [2,2]
+
+== Step 4 · count GPT-2 small
+token table              38,597,376 
+position table              786,432 
+attention, per layer      2,362,368  x 12 = 28,348,416
+MLP, per layer            4,722,432  x 12 = 56,669,184
+norms, per layer              3,072  x 12 = 36,864
+final norm                    1,536 
+total                   124,439,808
+
+== Step 5 · count the bench model, from its real tables
+tok.weight                 131072
+pos.weight                   4096
+blocks.0.ln1.weight            64
+blocks.0.ln1.bias              64
+blocks.0.ln2.weight            64
+blocks.0.ln2.bias              64
+blocks.0.q.weight            4096
+blocks.0.k.weight            4096
+blocks.0.v.weight            4096
+blocks.0.o.weight            4096
+blocks.0.up.weight          16384
+blocks.0.up.bias              256
+blocks.0.down.weight        16384
+blocks.0.down.bias             64
+ln.weight                      64
+ln.bias                        64
+total, both blocks         234752

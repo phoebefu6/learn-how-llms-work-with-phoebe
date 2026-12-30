@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="How large language models work, in fourteen sessions: tokens, embeddings, attention, the transformer block, training, and why answers can be fluent and false. Six sessions without code, eight that build the machine by hand, and a real small transformer running in your browser. Free, by Phoebe Fu.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="How LLMs Work: From Next-Word Guesser to Transformer">
+<meta property="og:description" content="A real two-layer transformer in your browser. Change river to money and watch the look-back share fall from 0.29 to 0.14. Silence a head and read what it cost.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How LLMs Work: From Next-Word Guesser to Transformer">
+<meta name="twitter:description" content="A real two-layer transformer in your browser. Change river to money and watch the look-back share fall from 0.29 to 0.14. Silence a head and read what it cost.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>How LLMs Work - Learn with Phoebe</title>
+<link rel="stylesheet" href="assets/style.css?v=3">
+<style>
+
+  .stats-row { display: flex; gap: 2.4rem; margin-top: 1.5rem; flex-wrap: wrap; }
+  .stat b { display: block; font-size: 2.1rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: .72rem; opacity: 1; text-transform: uppercase; letter-spacing: .09em; font-weight: 600; }
+
+  .course-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+  .course-card {
+    border: 1px solid var(--hairline);
+    border-top: 4px solid var(--diff, var(--indigo));
+    border-radius: var(--radius);
+    padding: 1.2rem 1.3rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    text-decoration: none;
+    color: var(--ink);
+    background: #fff;
+    transition: box-shadow .15s ease, border-color .15s ease, transform .15s ease;
+    position: relative;
+  }
+  .course-card:hover { border-color: var(--indigo-soft); border-top-color: var(--diff, var(--indigo)); box-shadow: 0 8px 28px rgba(var(--shadow-rgb),.16); transform: translateY(-3px); }
+  .course-card .cicon { font-size: 1.7rem; line-height: 1; }
+  .course-card .cnum { font-size: .72rem; font-weight: 700; color: var(--indigo); text-transform: uppercase; letter-spacing: .1em; }
+  .course-card h3 { font-size: 1.05rem; font-weight: 800; line-height: 1.3; }
+  .course-card p { font-size: .85rem; color: var(--muted); flex: 1; }
+  .course-card .meta { display: flex; gap: .4rem; flex-wrap: wrap; }
+
+  .diff-legend { display: flex; gap: 1rem; margin-top: 1.6rem; font-size: .74rem; color: var(--muted); font-weight: 600; flex-wrap: wrap; }
+  .diff-legend i { display: inline-block; width: .85rem; height: .35rem; border-radius: 999px; margin-right: .35rem; vertical-align: middle; }
+
+  .paths { margin-top: 2.6rem; }
+  .paths h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: .3rem; }
+  .paths .plede { color: var(--muted); font-size: .92rem; margin-bottom: .8rem; }
+  .path { display: flex; gap: .55rem; align-items: center; padding: .75rem 0; border-bottom: .5px solid var(--hairline); flex-wrap: wrap; }
+  .path:last-child { border-bottom: none; }
+  .path b { min-width: 15.5rem; font-size: .9rem; }
+  .path .pstep { background: var(--indigo-50); color: var(--indigo-deep); border-radius: 999px; padding: .16rem .68rem; font-weight: 700; font-size: .8rem; text-decoration: none; transition: all .12s ease; }
+  .path .pstep:hover { background: var(--indigo); color: #fff; }
+  .path .parr { color: var(--muted); font-weight: 700; }
+
+  .mm-section { margin-top: 1.6rem; }
+  .mm-section h2 { font-size: 1.3rem; font-weight: 800; margin-bottom: .2rem; }
+  .mm-section .mm-lede { color: var(--muted); font-size: .92rem; margin-bottom: .4rem; }
+  .mm-wrap { border: 1px solid var(--hairline); border-radius: var(--radius); background: linear-gradient(180deg, #fff, var(--indigo-50)); padding: .6rem; overflow-x: auto; }
+  .mm-svg { width: 100%; height: auto; display: block; max-width: 60rem; margin: 0 auto; min-width: 34rem; }
+  .mm-link { cursor: pointer; text-decoration: none; }
+  .mm-node rect { transition: opacity .15s ease, filter .15s ease; }
+  .mm-node text { pointer-events: none; }
+  .mm-link:hover .mm-node rect { filter: brightness(1.06); }
+  .mm-edge { transition: opacity .15s ease; }
+</style>
+<style>/* contrast-patch-2 */ .cnum, .course-card .cnum, .paths a, .pagefoot a, .pstep, .path .pstep { color: var(--indigo-deep); }</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">Learn with Phoebe · AI</div>
+    <h1>How LLMs <span class="accent">Work</span></h1>
+    <p class="sub">Underneath every assistant is a machine that guesses the next piece of text. Six Foundations sessions take it apart without code: pieces, places, looking back, stacking, and why an answer can be fluent, polite and false. Eight Builder sessions make the same machine by hand, from a table on an index card to a transformer, and end on a bench where a real, small one runs in your browser with every number exposed.</p>
+    <div class="stats-row">
+      <div class="stat"><b data-count="14">14</b><span>sessions, two tracks</span></div>
+      <div class="stat"><b data-count="234752">234,752</b><span>trained numbers</span></div>
+      <div class="stat"><b data-count="8">8</b><span>heads to silence</span></div>
+      <div class="stat"><b data-count="0">0</b><span>installs or accounts</span></div>
+      <div class="stat"><b data-count="45">45</b><span>min per session</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section">
+    <div class="paths" style="margin-top:0">
+      <h2>Foundations track 🧭 <span style="font-size:.85rem;font-weight:600;color:var(--muted)">· six sessions, no code</span></h2>
+      <p class="plede">For anyone who uses an assistant at work or sets the rules for it. One wrong answer from a help desk is followed through the whole machine, and by session 6 you can say exactly why it happened.</p>
+    </div>
+
+    <div class="course-grid">
+      <a class="course-card" href="courses/f1-one-token-at-a-time.html" style="--diff:#34D399">
+        <span class="cicon">🔁</span>
+        <span class="cnum">Foundations session 1 · start here</span>
+        <h3>One token at a time</h3>
+        <p>A model gives odds for the next piece of text, picks one, adds it and starts again. A pencil version of the loop, and what temperature really turns.</p>
+        <span class="meta"><span class="pill amber">▶ Start here</span></span>
+      </a>
+      <a class="course-card" href="courses/f2-text-becomes-pieces.html" style="--diff:#34D399">
+        <span class="cicon">✂️</span>
+        <span class="cnum">Foundations session 2</span>
+        <h3>Text becomes pieces</h3>
+        <p>Why "morning" stays whole and "reimbursement" shatters into six, why some languages cost more, and why counting letters is hard for a machine that never sees them.</p>
+      </a>
+      <a class="course-card" href="courses/f3-words-as-places.html" style="--diff:#FBBF24">
+        <span class="cicon">🗺️</span>
+        <span class="cnum">Foundations session 3</span>
+        <h3>Words as places</h3>
+        <p>Every token gets a position on a map, words used alike end up close, and "happy" turns out to live beside "sorry". Whose library drew the map?</p>
+      </a>
+      <a class="course-card" href="courses/f4-looking-back.html" style="--diff:#FBBF24">
+        <span class="cicon">👀</span>
+        <span class="cnum">Foundations session 4</span>
+        <h3>Looking back: attention</h3>
+        <p>Each word takes shares of the words before it. A live map from a real small model, with a mask you can switch off.</p>
+      </a>
+      <a class="course-card" href="courses/f5-stack-it-and-scale-it.html" style="--diff:#FB923C">
+        <span class="cicon">🏗️</span>
+        <span class="cnum">Foundations session 5</span>
+        <h3>Stack it and scale it</h3>
+        <p>The block, the stack, what a parameter is, and why the raw result continues documents while an assistant answers you.</p>
+      </a>
+      <a class="course-card" href="courses/f6-why-it-is-confidently-wrong.html" style="--diff:#FB923C">
+        <span class="cicon">🧾</span>
+        <span class="cnum">Foundations session 6</span>
+        <h3>Why it is confidently wrong</h3>
+        <p>One invented policy clause traced through every part of the machine, and a four-question card for your team.</p>
+        <span class="meta"><span class="pill amber">the foundations capstone</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="paths" style="margin-top:0">
+      <h2>Builder track 🔧 <span style="font-size:.85rem;font-weight:600;color:var(--muted)">· eight sessions, pencil and JavaScript</span></h2>
+      <p class="plede">For analysts, engineers and product people who want to see the arithmetic. Small numbers on paper first, then short code boxes that run in the page. No framework, nothing to install.</p>
+    </div>
+
+    <div class="course-grid">
+      <a class="course-card" href="courses/b1-the-counting-model.html" style="--diff:#34D399">
+        <span class="cicon">🧮</span>
+        <span class="cnum">Builder session 1 · start here</span>
+        <h3>The counting model</h3>
+        <p>A language model on an index card: count pairs, score with cross-entropy, and watch 45 percent of its sentences come out new.</p>
+        <span class="meta"><span class="pill amber">▶ Start here</span></span>
+      </a>
+      <a class="course-card" href="courses/b2-tokens-from-scratch.html" style="--diff:#FBBF24">
+        <span class="cicon">🔗</span>
+        <span class="cnum">Builder session 2</span>
+        <h3>Tokens from scratch</h3>
+        <p>Train a byte pair encoding tokenizer on one paragraph, 30 merges, then cut words it has never seen.</p>
+      </a>
+      <a class="course-card" href="courses/b3-vectors-in-scores-out.html" style="--diff:#FBBF24">
+        <span class="cicon">📍</span>
+        <span class="cnum">Builder session 3</span>
+        <h3>Vectors in, scores out</h3>
+        <p>Lookup, dot product, softmax: the two ends of a transformer by hand, then on a trained table of 2,048 tokens.</p>
+      </a>
+      <a class="course-card" href="courses/b4-self-attention-by-hand.html" style="--diff:#FB923C">
+        <span class="cicon">✍️</span>
+        <span class="cnum">Builder session 4</span>
+        <h3>Self-attention by hand</h3>
+        <p>Sixteen scores, a mask, a softmax and a mix, all in small numbers, and an experiment that shows what the square root is for.</p>
+      </a>
+      <a class="course-card" href="courses/b5-many-heads-and-word-order.html" style="--diff:#FB923C">
+        <span class="cicon">🐕</span>
+        <span class="cnum">Builder session 5</span>
+        <h3>Many heads and word order</h3>
+        <p>Measure what eight trained heads do, make "dog bites man" equal "man bites dog", and hunt for a head that is not there.</p>
+      </a>
+      <a class="course-card" href="courses/b6-the-block-and-the-residual-stream.html" style="--diff:#FB923C">
+        <span class="cicon">🧱</span>
+        <span class="cnum">Builder session 6</span>
+        <h3>The block and the residual stream</h3>
+        <p>Running notes, layer norm, a four-detector MLP, and a count of GPT-2 small that lands on exactly 124,439,808.</p>
+      </a>
+      <a class="course-card" href="courses/b7-training-at-scale.html" style="--diff:#F87171">
+        <span class="cicon">📈</span>
+        <span class="cnum">Builder session 7</span>
+        <h3>Training at scale</h3>
+        <p>Real curves from real runs: what more numbers buy, what more text buys, and a model that memorised its homework.</p>
+      </a>
+      <a class="course-card" href="courses/b8-the-look-back-bench.html" style="--diff:#F87171">
+        <span class="cicon">🎛️</span>
+        <span class="cnum">Builder session 8</span>
+        <h3>The look-back bench</h3>
+        <p>A trained transformer with every number exposed: change a word, silence a head, remove the mask, and see what it costs.</p>
+        <span class="meta"><span class="pill amber">🔒 the capstone</span></span>
+      </a>
+    </div>
+
+    <div class="diff-legend">
+      <span><i style="background:#34D399"></i>start here</span>
+      <span><i style="background:#FBBF24"></i>core</span>
+      <span><i style="background:#FB923C"></i>hands-on</span>
+      <span><i style="background:#F87171"></i>advanced and capstone</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="paths">
+      <h2>Choose your path 🗺️</h2>
+      <p class="plede">Both tracks tell the same story at two depths, so you can cross over wherever a session makes you curious.</p>
+      <div class="path"><b>💬 I use an assistant every day</b>
+        <a class="pstep" href="courses/f1-one-token-at-a-time.html">F1</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/f2-text-becomes-pieces.html">F2</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/f6-why-it-is-confidently-wrong.html">F6</a>
+        <span style="font-size:.82rem;color:var(--muted)">the loop, the pieces, and why it can be wrong</span>
+      </div>
+      <div class="path"><b>📋 I set the rules for its use</b>
+        <a class="pstep" href="courses/f1-one-token-at-a-time.html">F1</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/f5-stack-it-and-scale-it.html">F5</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/f6-why-it-is-confidently-wrong.html">F6</a>
+        <span style="font-size:.82rem;color:var(--muted)">what it was trained to do, and where to put the check</span>
+      </div>
+      <div class="path"><b>🔧 I want to build one</b>
+        <a class="pstep" href="courses/b1-the-counting-model.html">B1</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/b3-vectors-in-scores-out.html">B3</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/b4-self-attention-by-hand.html">B4</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/b6-the-block-and-the-residual-stream.html">B6</a>
+        <span class="parr">→</span>
+        <a class="pstep" href="courses/b8-the-look-back-bench.html">B8</a>
+        <span style="font-size:.82rem;color:var(--muted)">from a counting table to a working bench</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="paths" style="margin-top:0">
+      <h2>Your passport 🎫</h2>
+      <p class="plede">Clear all three quiz questions in a session and it gets stamped. Fourteen stamps across both tracks, and they live in this browser only.</p>
+    </div>
+    <div class="pp-strip"></div>
+  </section>
+
+  <section class="section">
+    <div class="paths" style="margin-top:0">
+      <h2>What is real here 🧾</h2>
+      <p class="plede">Pages about machines that make things up should be plain about what they made up themselves.</p>
+    </div>
+    <div style="overflow-x:auto"><table class="clean">
+      <tr><th>Claim</th><th>Status</th></tr>
+      <tr><td>The model on the bench</td><td>Real and small. 234,752 numbers, two layers, four heads each, trained for 12,000 steps on ten public-domain novels with a fixed seed</td></tr>
+      <tr><td>Every shade, share and loss on the bench</td><td>Worked out in your browser from those numbers; a separate Python version agrees on every value to better than one part in a million</td></tr>
+      <tr><td>Every printed result in the Builder sessions</td><td>Comes from the code in the box above it, which you can edit and run</td></tr>
+      <tr><td>The training curves in Builder session 7</td><td>Real runs made for these pages, with their size and text stated</td></tr>
+      <tr><td>Papers and people</td><td>Named where they are used; each session lists what was read and what is only reported</td></tr>
+      <tr><td>Findings about large models</td><td>Quoted from published work. A two-layer model cannot confirm them, and the pages say so where it fails to</td></tr>
+      <tr><td>The Inkwell help desk, its customers and clause 14.3</td><td>Constructed for teaching</td></tr>
+    </table></div>
+  </section>
+
+  <section class="section mm-section">
+    <h2>The knowledge map 🧠</h2>
+    <p class="mm-lede">Both tracks at a glance - hover a session to spotlight its concepts, click any node to jump in.</p>
+    <div class="mm-wrap"><div id="mindmap"></div></div>
+  </section>
+
+  <footer class="pagefoot">
+    <span>learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span>Neighbours on the shelf: <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">Deep Learning ↗</a> &nbsp;·&nbsp; <a href="https://phoebefu6.github.io/learn-llm-inference-with-phoebe/">LLM Inference ↗</a> &nbsp;·&nbsp; <a href="https://phoebefu6.github.io/learn-rag-with-phoebe/">RAG ↗</a></span>
+  </footer>
+
+</main>
+
+<script>
+window.MINDMAP_DATA = {
+  "title": "How LLMs\nwork",
+  "centerColor": "#35277F",
+  "sessions": [
+    {
+      "label": "One token",
+      "href": "courses/f1-one-token-at-a-time.html",
+      "concepts": [
+        {
+          "label": "The loop",
+          "href": "courses/f1-one-token-at-a-time.html"
+        },
+        {
+          "label": "Temperature",
+          "href": "courses/f1-one-token-at-a-time.html"
+        }
+      ]
+    },
+    {
+      "label": "Pieces",
+      "href": "courses/f2-text-becomes-pieces.html",
+      "concepts": [
+        {
+          "label": "Language cost",
+          "href": "courses/f2-text-becomes-pieces.html"
+        },
+        {
+          "label": "Spelling",
+          "href": "courses/f2-text-becomes-pieces.html"
+        }
+      ]
+    },
+    {
+      "label": "Places",
+      "href": "courses/f3-words-as-places.html",
+      "concepts": [
+        {
+          "label": "Near means used alike",
+          "href": "courses/f3-words-as-places.html"
+        },
+        {
+          "label": "Bias of the library",
+          "href": "courses/f3-words-as-places.html"
+        }
+      ]
+    },
+    {
+      "label": "Looking back",
+      "href": "courses/f4-looking-back.html",
+      "concepts": [
+        {
+          "label": "The mask",
+          "href": "courses/f4-looking-back.html"
+        },
+        {
+          "label": "Heads",
+          "href": "courses/f4-looking-back.html"
+        }
+      ]
+    },
+    {
+      "label": "Stack and scale",
+      "href": "courses/f5-stack-it-and-scale-it.html",
+      "concepts": [
+        {
+          "label": "Base or assistant",
+          "href": "courses/f5-stack-it-and-scale-it.html"
+        },
+        {
+          "label": "Parameters",
+          "href": "courses/f5-stack-it-and-scale-it.html"
+        }
+      ]
+    },
+    {
+      "label": "Sure and wrong",
+      "href": "courses/f6-why-it-is-confidently-wrong.html",
+      "concepts": [
+        {
+          "label": "The trace",
+          "href": "courses/f6-why-it-is-confidently-wrong.html"
+        },
+        {
+          "label": "Checking card",
+          "href": "courses/f6-why-it-is-confidently-wrong.html"
+        }
+      ]
+    },
+    {
+      "label": "Counting",
+      "href": "courses/b1-the-counting-model.html",
+      "concepts": [
+        {
+          "label": "Cross-entropy",
+          "href": "courses/b1-the-counting-model.html"
+        },
+        {
+          "label": "Perplexity",
+          "href": "courses/b1-the-counting-model.html"
+        }
+      ]
+    },
+    {
+      "label": "Tokenizer",
+      "href": "courses/b2-tokens-from-scratch.html",
+      "concepts": [
+        {
+          "label": "Merges",
+          "href": "courses/b2-tokens-from-scratch.html"
+        },
+        {
+          "label": "Vocabulary size",
+          "href": "courses/b2-tokens-from-scratch.html"
+        }
+      ]
+    },
+    {
+      "label": "Vectors",
+      "href": "courses/b3-vectors-in-scores-out.html",
+      "concepts": [
+        {
+          "label": "Dot product",
+          "href": "courses/b3-vectors-in-scores-out.html"
+        },
+        {
+          "label": "Softmax",
+          "href": "courses/b3-vectors-in-scores-out.html"
+        }
+      ]
+    },
+    {
+      "label": "Attention",
+      "href": "courses/b4-self-attention-by-hand.html",
+      "concepts": [
+        {
+          "label": "Q, K and V",
+          "href": "courses/b4-self-attention-by-hand.html"
+        },
+        {
+          "label": "The square root",
+          "href": "courses/b4-self-attention-by-hand.html"
+        }
+      ]
+    },
+    {
+      "label": "Heads, order",
+      "href": "courses/b5-many-heads-and-word-order.html",
+      "concepts": [
+        {
+          "label": "Positions",
+          "href": "courses/b5-many-heads-and-word-order.html"
+        },
+        {
+          "label": "Induction, a null",
+          "href": "courses/b5-many-heads-and-word-order.html"
+        }
+      ]
+    },
+    {
+      "label": "The block",
+      "href": "courses/b6-the-block-and-the-residual-stream.html",
+      "concepts": [
+        {
+          "label": "Residual stream",
+          "href": "courses/b6-the-block-and-the-residual-stream.html"
+        },
+        {
+          "label": "Count the numbers",
+          "href": "courses/b6-the-block-and-the-residual-stream.html"
+        }
+      ]
+    },
+    {
+      "label": "Training",
+      "href": "courses/b7-training-at-scale.html",
+      "concepts": [
+        {
+          "label": "Scaling",
+          "href": "courses/b7-training-at-scale.html"
+        },
+        {
+          "label": "Overfitting",
+          "href": "courses/b7-training-at-scale.html"
+        }
+      ]
+    },
+    {
+      "label": "The bench",
+      "href": "courses/b8-the-look-back-bench.html",
+      "concepts": [
+        {
+          "label": "Silence a head",
+          "href": "courses/b8-the-look-back-bench.html"
+        },
+        {
+          "label": "What maps prove",
+          "href": "courses/b8-the-look-back-bench.html"
+        }
+      ]
+    }
+  ]
+};
+</script>
+<script src="assets/app.js?v=1"></script>
+<script src="assets/mindmap.js?v=1"></script>
+</body>
+</html>

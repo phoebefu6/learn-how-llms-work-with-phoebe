@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 7 of 8. Training by hand and at scale: the one-line update rule, real curves from nine small runs, what more parameters and more text each buy, and a model that memorised its homework.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Training at scale - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 7 of 8. Training by hand and at scale: the one-line update rule, real curves from nine small runs, what more parameters and more text each buy, and a model that memorised its homework.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b7-training-at-scale.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Training at scale - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 7 of 8. Training by hand and at scale: the one-line update rule, real curves from nine small runs, what more parameters and more text each buy, and a model that memorised its homework.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 7 · Training at scale - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 7 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 7 of 8</div>
+    <h1>Training <span class="accent">at scale</span></h1>
+    <p class="sub">The machine from session 6 starts as random numbers and scores no better than a blind guess. One rule, applied over and over, turns it into something that writes. Tonight you apply the rule by hand, read the curves of nine real runs made for these pages, and see the two levers of scale, more numbers and more text, along with the mistake that made one model brilliant at its homework and useless at everything else.</p>
+    <div class="chip-row">
+      <span class="chip level">🔴 Advanced</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">JavaScript in the page, logged training runs</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Nudge, size, text</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: read real runs</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">The goal has not changed since session 1: lower the average surprise. What changes is how. A counting table is solved in one division. A transformer has to be moved there in small steps, by a method called gradient descent. How the signal travels back through many layers is <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">the deep learning course</a>'s subject. Here you do the last layer, which fits on paper, and then look at what happens when it is repeated thousands of times.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> The update rule in one line you can say aloud: "down by the odds, and the true one up by one." And two questions for any training chart: "is this measured on text it has seen?" and "how much text per trained number?"</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the training loop</span>
+      <h2>Down by the odds, the true one up</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Show the model some text. At every position compare its odds with the token that really came next. For the final scores the correction is simple: lower each score by the odds it received, and raise the true one by 1. Repeat.</p>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Six nudges by hand<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Session 3's scores gave "claim" 0.326 and "policy" 0.538. Suppose the text went on with "claim". Claim's score rises by 1 - 0.326, policy's falls by 0.538. After one nudge claim has 0.594 and the loss has dropped from 1.121 to 0.520. After five, 0.875 and 0.134.</p>
+        <p>Notice who gets pushed hardest: the wrong token that was most trusted. And notice that the nudges shrink as the answer improves.</p>
+      </div>
+    </details>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The bench model&#x27;s training curve. Unseen loss starts at 7.644, falls to 4.657 after 500 steps, 4.427 after 1,000, 4.179 after 4,000 and 4.047 after 12,000. Training loss ends a little lower, at 3.840. Guessing evenly among 2,048 tokens would score 7.625.">
+        <defs>
+          <filter id="b7aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b7aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b7aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b7aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b7aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b7aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b7aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M110 240 L110 44"/>
+          <path d="M110 240 L850 240"/>
+          <path d="M110 64.1 L140 186.6 L170 198.0 L200 201.4 L230 203.6 L260 205.3 L290 207.0 L320 208.1 L350 209.5 L380 209.7 L410 210.0 L440 211.2 L470 211.7 L500 212.4 L530 212.8 L560 213.3 L590 213.8 L620 214.4 L650 214.9 L680 215.4 L710 215.6 L740 215.9 L770 216.1 L800 216.2 L830 216.4" stroke="#725BE6" stroke-width="2.5"/>
+          <path d="M110 64.2 L140 183.7 L170 192.9 L200 196.6 L230 198.7 L260 199.9 L290 201.3 L320 202.4 L350 202.8 L380 203.2 L410 203.6 L440 204.6 L470 204.8 L500 205.5 L530 205.9 L560 205.9 L590 206.1 L620 206.7 L650 207.1 L680 207.6 L710 207.8 L740 207.9 L770 208.0 L800 208.2 L830 208.1" stroke="#5E1139" stroke-width="3"/>
+          <circle cx="140" cy="183.7" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="350" cy="202.8" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="830" cy="208.1" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M110 65.0 L850 65.0" stroke="#CBC6E0" stroke-dasharray="5 4"/>
+        </g>
+        <text class="b7aH" x="30" y="28">SURPRISE PER TOKEN, STEP BY STEP</text>
+        <text class="b7aS" x="850" y="58" text-anchor="end">guessing evenly: 7.625</text>
+        <text class="b7aB" x="156" y="172">500 steps: 4.657</text>
+        <text class="b7aB" x="350" y="186">4,000 steps: 4.179</text>
+        <text class="b7aB" x="836" y="192" text-anchor="end">12,000 steps: 4.047</text>
+        <text class="b7aA" x="836" y="234" text-anchor="end">training text: 3.840</text>
+        <text class="b7aS" x="110" y="258" text-anchor="middle">0</text>
+        <text class="b7aS" x="350" y="258" text-anchor="middle">4,000</text>
+        <text class="b7aS" x="590" y="258" text-anchor="middle">8,000</text>
+        <text class="b7aS" x="830" y="258" text-anchor="middle">12,000</text>
+        <text class="b7aN" x="30" y="292">Pink dots: text the model never trained on. e to the power 4.047 is about 57: on average it is as unsure as someone choosing among</text>
+        <text class="b7aN" x="30" y="310">57 equally likely tokens, down from 2,048. The whole run took about six minutes on a laptop processor.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - most of the gain arrives in the first 500 steps; the vertical axis starts above 3, not at 0</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What a real step looks like<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In the bench run each step used 64 pieces of text of 64 tokens, so 4,096 predictions were corrected at once. The correction on the scores is carried back through both layers to all 234,752 numbers, each moves a tiny amount, and the next 64 pieces are drawn. An optimiser called AdamW sets the size of each move. The rest of the work is repetition.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers scaling</span>
+      <h2>More numbers</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Make the model wider, change nothing else, and the loss falls. In much larger experiments it falls so regularly that the result of a big run can be estimated from small ones.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Unseen loss after 3,000 steps for five widths. Width 8, 18,592 numbers: 5.209. Width 16, 40,256: 4.880. Width 32, 92,800: 4.514. Width 64, 234,752: 4.185. Width 128, 666,112: 3.988.">
+        <defs>
+          <filter id="b7bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b7bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b7bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b7bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b7bV { font: 800 18px Inter, sans-serif; fill: #35277F; }
+        </style>
+        <g filter="url(#b7bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="330" y="52" width="376" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="330" y="92" width="320" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="330" y="132" width="257" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="330" y="172" width="202" height="28" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="330" y="212" width="168" height="28" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M330 44 L330 250" stroke="#CBC6E0"/>
+        </g>
+        <text class="b7bH" x="30" y="30">FIVE SIZES, SAME TEXT, SAME 3,000 STEPS</text>
+        <text class="b7bL" x="320" y="71" text-anchor="end">width 8 · 18,592 numbers</text>
+        <text class="b7bL" x="320" y="111" text-anchor="end">width 16 · 40,256 numbers</text>
+        <text class="b7bL" x="320" y="151" text-anchor="end">width 32 · 92,800 numbers</text>
+        <text class="b7bL" x="320" y="191" text-anchor="end">width 64 · 234,752 numbers</text>
+        <text class="b7bL" x="320" y="231" text-anchor="end">width 128 · 666,112 numbers</text>
+        <text class="b7bV" x="718" y="73">5.209</text>
+        <text class="b7bV" x="662" y="113">4.880</text>
+        <text class="b7bV" x="599" y="153">4.514</text>
+        <text class="b7bV" x="544" y="193">4.185</text>
+        <text class="b7bV" x="510" y="233">3.988</text>
+        <text class="b7bN" x="30" y="280">Loss on unseen text; bars start at 3. Changes: -0.329, -0.366, -0.329, -0.197. Our runs are tiny, short, and used one seed each,</text>
+        <text class="b7bN" x="30" y="298">so read the direction and not the decimals.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - each doubling of the width helps, and the last one helped least while adding the most numbers</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the scaling papers say<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In January 2020 Jared Kaplan and colleagues at OpenAI reported that loss falls as a power law in the number of parameters, the amount of data and the computing spent, over many orders of magnitude. A power law means that each multiplication buys a similar fraction, so the next gain always costs several times more than the last.</p>
+        <p>These curves predict one thing: the average surprise. They do not say at which size a model will be able to do your task, and they say nothing about whether its answers are true.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Then came the correction<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In March 2022 Jordan Hoffmann and colleagues at DeepMind trained more than 400 models and found that size and text should grow together: double the parameters, double the tokens. Step 5 does the division. Gopher had read about one token per parameter, Chinchilla 20. With a similar computing budget, the smaller and better-read model won across their tests.</p>
+        <p>Many later models have been trained on far more than 20 per parameter, because a smaller model is cheaper to run for years afterwards. <a href="https://phoebefu6.github.io/learn-llm-inference-with-phoebe/">The inference course</a> looks at that side of the bill.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers overfitting</span>
+      <h2>More text</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Keep the model and the number of steps, and cut the text. With 1 percent of it, 24,129 tokens, the model passes over the same pages about a thousand times. It stops learning English and starts learning those pages.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The same model trained for 6,000 steps on three amounts of text. 1 percent: training loss 0.130, unseen loss 18.785. 10 percent: 3.242 and 5.238. All of it: 3.921 and 4.101.">
+        <defs>
+          <filter id="b7cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b7cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b7cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b7cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b7cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b7cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b7cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b7cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="220" y="54" width="4" height="24" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="220" y="124" width="78" height="24" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="220" y="194" width="94" height="24" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="220" y="82" width="451" height="24" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="220" y="152" width="126" height="24" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="220" y="222" width="98" height="24" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M403 46 L403 262" stroke="#CBC6E0" stroke-dasharray="5 4"/>
+        </g>
+        <text class="b7cH" x="30" y="30">SAME MODEL, SAME STEPS, LESS TEXT</text>
+        <text class="b7cL" x="208" y="78" text-anchor="end">1% of the text</text>
+        <text class="b7cL" x="208" y="148" text-anchor="end">10% of the text</text>
+        <text class="b7cL" x="208" y="218" text-anchor="end">all of the text</text>
+        <text class="b7cS" x="208" y="96" text-anchor="end">24,129 tokens</text>
+        <text class="b7cS" x="208" y="166" text-anchor="end">241,292 tokens</text>
+        <text class="b7cS" x="208" y="236" text-anchor="end">2,412,928 tokens</text>
+        <text class="b7cA" x="234" y="71">training 0.130</text>
+        <text class="b7cA" x="416" y="141">training 3.242</text>
+        <text class="b7cA" x="416" y="211">training 3.921</text>
+        <text class="b7cB" x="681" y="99">unseen 18.785</text>
+        <text class="b7cB" x="416" y="169">unseen 5.238</text>
+        <text class="b7cB" x="416" y="239">unseen 4.101</text>
+        <text class="b7cS" x="412" y="276">dashed: guessing evenly, 7.625</text>
+        <text class="b7cN" x="30" y="306">With 1 percent the model learned its homework by heart. On new text it is sure and wrong, and scores far worse than guessing.</text>
+        <text class="b7cN" x="30" y="324">That is what an unlimited penalty for confident errors looks like.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the best score on its own homework belongs to the worst model</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Reading the gap<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The training score of the 1 percent run is superb, 0.130. Its score on new text is 18.785, far worse than guessing evenly. The 10 percent run is instructive in another way: on unseen text it was best at step 1,000, 4.761, and then got worse for 5,000 steps while its training score kept improving. With all the text the two scores end 0.180 apart.</p>
+        <p>Hence the oldest rule in the trade: keep some text aside, never train on it, and believe only the score on that. Session 8's ladder uses 40 such passages.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>A supplier offers to train a small model on the help desk's 300 best replies and shows a near-perfect score. Ask which replies the score was measured on. If they are the same 300, the figure says that the model can recite them, customers' names included. Ask for the score on replies it has never seen.</p>
+    </div>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Nudge by hand, then read nine runs</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Step 1 fits on paper: four scores, four odds. Steps 2 to 4 print the logs of real runs, so change the analysis and not the numbers.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build: nudge four scores, read the training curve, compare five sizes, compare three amounts of text, work out text per number.">
+        <defs>
+          <filter id="b7dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b7dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b7dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b7dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b7dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b7dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b7dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 103 90)" stroke="#5E1139"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)" stroke="#725BE6"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)" stroke="#725BE6"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 607 90)" stroke="#725BE6"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 775 90)" stroke="#725BE6"/>
+          <path d="M178 90 L194 90" marker-end="url(#b7dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b7dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b7dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b7dAr)"/>
+        </g>
+        <text class="b7dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b7dB" x="44" y="82">1 nudge</text>
+        <text class="b7dH" x="212" y="82">2 the curve</text>
+        <text class="b7dH" x="380" y="82">3 five sizes</text>
+        <text class="b7dH" x="548" y="82">4 three texts</text>
+        <text class="b7dH" x="716" y="82">5 per number</text>
+        <text class="b7dB" x="44" y="104">odds minus truth</text>
+        <text class="b7dS" x="212" y="104">7.644 to 4.047</text>
+        <text class="b7dS" x="380" y="104">8 to 128 wide</text>
+        <text class="b7dS" x="548" y="104">1%, 10%, all</text>
+        <text class="b7dS" x="716" y="104">text ÷ numbers</text>
+        <text class="b7dN" x="30" y="176">Training these runs takes minutes to an hour, so the page carries their logs; the script that made them is in the repository.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - step 1 is computed live; steps 2 to 4 replay logged runs you can repeat</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Six nudges.</strong> Work out the first on paper: new score = old score - (odds - 1 if it is the true word).</p>
+        <div class="hlw-run" data-title="Step 1 · one training example, six small nudges"><script type="text/plain">
+const softmax = z => { const e = z.map(Math.exp), s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); };
+const word = ["claim", "policy", "river", "bank"];
+let logits = [4, 4.5, 1, 3];            // the scores from session 3
+const truth = 0, rate = 1;              // the text went on with "claim"
+for (let step = 0; step < 6; step++) {
+  const p = softmax(logits);
+  print("nudge", step, " odds", word.map((w, i) => w + " " + p[i].toFixed(3)).join("  "), "  loss", (-Math.log(p[truth])).toFixed(3));
+  logits = logits.map((v, i) => v - rate * (p[i] - (i === truth ? 1 : 0)));   // down by the odds, the true one up
+}
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>The bench model's own curve.</strong> When had it earned half of its total improvement?</p>
+        <div class="hlw-run" data-title="Step 2 · the bench model&#x27;s own training curve"><script type="text/plain">
+const curve = [[0, 7.6472, 7.6438], [500, 4.5842, 4.6574], [1000, 4.2996, 4.4268], [2000, 4.1593, 4.2837], [4000, 4.0128, 4.1791], [8000, 3.9047, 4.0979], [12000, 3.8401, 4.0468]];   // step, loss on training text, loss on unseen text
+print("guessing evenly among 2048 tokens:", Math.log(2048).toFixed(3));
+print("  step   training   unseen   feels like choosing among");
+for (const [s, a, b] of curve) print(String(s).padStart(6), a.toFixed(3).padStart(10), b.toFixed(3).padStart(8), Math.exp(b).toFixed(0).padStart(12));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Five sizes.</strong> Predict the loss at width 256 and write it down with a range.</p>
+        <div class="hlw-run" data-title="Step 3 · five sizes, same text, same 3,000 steps"><script type="text/plain">
+const size = [[8, 18592, 5.1652, 5.209], [16, 40256, 4.8062, 4.8803], [32, 92800, 4.3921, 4.5139], [64, 234752, 4.037, 4.1854], [128, 666112, 3.7635, 3.988]];   // width, numbers, training, unseen
+print("width   numbers   training   unseen   change");
+size.forEach(([d, n, a, b], i) => print(String(d).padStart(5), n.toLocaleString("en-US").padStart(9), a.toFixed(3).padStart(10), b.toFixed(3).padStart(8), i ? (b - size[i - 1][3]).toFixed(3).padStart(8) : ""));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Three amounts of text.</strong> At which step would you have stopped the 10 percent run?</p>
+        <div class="hlw-run" data-title="Step 4 · one size, three amounts of text, 6,000 steps"><script type="text/plain">
+const text = [
+  { share: "1%", tokens: 24129, curve: [[0, 7.6504, 7.6438], [500, 1.7765, 7.6549], [1000, 0.5609, 11.5175], [2000, 0.3015, 15.1642], [4000, 0.1708, 18.2594], [6000, 0.1297, 18.7847]] },
+  { share: "10%", tokens: 241292, curve: [[0, 7.6499, 7.6438], [500, 4.5, 4.8214], [1000, 4.0646, 4.7607], [2000, 3.736, 4.878], [4000, 3.3793, 5.1269], [6000, 3.2418, 5.2383]] },
+  { share: "100%", tokens: 2412928, curve: [[0, 7.6472, 7.6438], [500, 4.5726, 4.6577], [1000, 4.3011, 4.4269], [2000, 4.148, 4.2815], [4000, 3.9772, 4.1522], [6000, 3.9215, 4.1011]] }
+];
+for (const t of text) {
+  print(t.share, "of the text,", t.tokens.toLocaleString("en-US"), "tokens");
+  for (const [s, a, b] of t.curve) print("  step", String(s).padStart(5), "  training", a.toFixed(3).padStart(6), "  unseen", b.toFixed(3).padStart(6), "  gap", (b - a).toFixed(3).padStart(6));
+}
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Text per number.</strong> Add a model from your own reading, if its maker publishes both figures.</p>
+        <div class="hlw-run" data-title="Step 5 · how much text per number"><script type="text/plain">
+const models = [["Gopher, 280 billion", 300e9, 280e9], ["Chinchilla, 70 billion", 1.4e12, 70e9], ["our bench", 2412928, 234752]];
+for (const [name, tokens, numbers] of models) print(name.padEnd(24), (tokens / numbers).toFixed(1).padStart(6), "tokens of text per trained number");
+const seen = 12000 * 64 * 64;           // steps x texts per step x tokens per text
+print("bench: tokens processed", seen.toLocaleString("en-US"), "=", (seen / 2412928).toFixed(1), "passes over the same text");
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Change the learning rate.</strong> Set <code>rate</code> in step 1 to 0.1 and then to 5. Small is slow. Large gets there at once in this toy, with one example to please. With thousands of examples pulling in different directions, a rate that large throws the numbers about and training falls apart.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 8</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Change the truth</strong> in step 1 to "river", the least likely word, and count the nudges until it passes 0.5.</li>
+      <li><strong>Plot the gap</strong> between training and unseen loss against text size from step 4, on paper.</li>
+      <li><strong>Find the training figures of one published model</strong> and work out its tokens per parameter. Note where the figure comes from.</li>
+      <li><strong>Write down three things you would switch off</strong> in a trained transformer to find out what they do. Session 8 has the switches.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 7 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · Odds are claim 0.3, policy 0.6, bank 0.1, and the text went on with "claim". Which score is pushed down hardest?</p>
+      <button class="qopt" type="button">A · claim</button>
+      <button class="qopt" type="button">B · bank</button>
+      <button class="qopt" type="button">C · policy</button>
+      <button class="qopt" type="button">D · All equally</button>
+      <p class="qwhy">Each wrong score falls by its own odds. The most trusted wrong answer gets the largest correction.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · One run ends at 0.13 on its training text and 18.78 on unseen text. What happened?</p>
+      <button class="qopt" type="button">A · It memorised the training text</button>
+      <button class="qopt" type="button">B · It needs more steps</button>
+      <button class="qopt" type="button">C · It is the best model of the three</button>
+      <button class="qopt" type="button">D · The unseen text was in another language</button>
+      <p class="qwhy">A huge gap between the two scores is the signature of overfitting. More steps would widen it.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · What was the main lesson of the Chinchilla paper?</p>
+      <button class="qopt" type="button">A · Smaller models are always better</button>
+      <button class="qopt" type="button">B · Attention can be replaced</button>
+      <button class="qopt" type="button">C · Training text should be kept short</button>
+      <button class="qopt" type="button">D · For a fixed computing budget, model size and amount of text should grow together</button>
+      <p class="qwhy">At 20 tokens per parameter a 70-billion-parameter model beat a 280-billion one that had about 1 per parameter.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Power laws in size, data and computing</span><span class="note">Kaplan et al., "Scaling Laws for Neural Language Models", 2020, abstract read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Chinchilla, Gopher, more than 400 models</span><span class="note">Hoffmann et al., "Training Compute-Optimal Large Language Models", 2022, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">All curves and scores</span><span class="note">Nine runs made for these pages with a fixed seed: the bench model, five sizes, three amounts of text</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Later models trained well beyond 20 tokens per parameter</span><span class="note">Reported; check the maker's own paper</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Backpropagation and optimisers</span><span class="note">Not covered; linked to the deep learning course</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The supplier's offer</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 7 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Update</b><span>Down by the odds, the true one up by one.</span></div>
+      <div class="cheat-item"><b>The curve</b><span>7.644 to 4.657 in 500 steps, then 11,500 more for 4.047.</span></div>
+      <div class="cheat-item"><b>More numbers</b><span>Loss falls, each gain costs several times the last.</span></div>
+      <div class="cheat-item"><b>More text</b><span>1%: 0.13 seen, 18.78 unseen. All: 3.92 and 4.10.</span></div>
+      <div class="cheat-item"><b>Chinchilla</b><span>Grow both. 20 tokens per number, Gopher had 1.</span></div>
+      <div class="cheat-item"><b>Trust only</b><span>The score on text it never saw.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>You have now built, counted and trained every part. Session 8 puts the finished model in front of you with all its numbers showing, and lets you break it one piece at a time.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 7 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b6-the-block-and-the-residual-stream.html">← Prev: The block and the residual stream</a> &nbsp;·&nbsp; <a href="b8-the-look-back-bench.html">Next: The look-back bench →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

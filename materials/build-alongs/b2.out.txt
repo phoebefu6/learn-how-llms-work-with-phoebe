@@ -1,0 +1,46 @@
+== Step 1 · start from single characters
+chunks: 71  pieces: 326  different characters: 27
+ |t|h|e    |m|o|l|e    |h|a|d    |b|e|e|n
+
+== Step 2 · count neighbouring pairs
+" +a" 14
+"a+n" 9
+" +h" 8
+"t+h" 8
+" +w" 7
+"n+d" 7
+
+== Step 3 · fuse the winner, and repeat
+merge  1 " a"      seen 14 times, pieces left 312
+merge  2 " h"      seen 8 times, pieces left 304
+merge  3 " an"     seen 8 times, pieces left 296
+merge  4 "th"      seen 8 times, pieces left 288
+merge  5 " w"      seen 7 times, pieces left 281
+merge  6 " and"    seen 7 times, pieces left 274
+merge  7 "in"      seen 6 times, pieces left 268
+merge  8 " b"      seen 5 times, pieces left 263
+merge  9 " th"     seen 5 times, pieces left 258
+merge 10 "ing"     seen 5 times, pieces left 253
+merge 11 " o"      seen 4 times, pieces left 249
+merge 12 " the"    seen 4 times, pieces left 245
+merge 30 " all"    seen 2 times, pieces left 194
+
+== Step 4 · encode words the text never contained
+with       with   1 tokens
+then       the|n   2 tokens
+washing    w|ash|ing   3 tokens
+claim      |c|l|a|i|m   6 tokens
+bandaid    b|a|n|d|a|i|d   7 tokens
+decode: washing
+
+== Step 5 · the bench tokenizer, 2,000 merges later
+the morning was cold           the| morning| was| cold   4 tokens
+temporary accommodation        temp|or|ary| accom|m|o|d|ation   8 tokens
+clause 14.3                    cl|ause| 1|4|.|3   6 tokens
+reimbursement                  re|im|b|ur|se|ment   6 tokens
+for i in range(10): print(i)   for| i| in| r|ange|(|1|0|)|:| pr|int|(|i|)   15 tokens
+merges: 2000  first five: " t" " a" "he" "in" " w"
+
+== Step 6 · why other scripts start further back
+your policy covers this  characters 23  bytes 23
+您的保单涵盖此项  characters 8  bytes 24

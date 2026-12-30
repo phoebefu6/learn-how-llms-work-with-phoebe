@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 3 of 8. The two ends of a transformer by hand: embedding lookup, dot product, unembedding to logits, and softmax, then the same moves on a real trained table of 2,048 tokens.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Vectors in, scores out - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 3 of 8. The two ends of a transformer by hand: embedding lookup, dot product, unembedding to logits, and softmax, then the same moves on a real trained table of 2,048 tokens.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b3-vectors-in-scores-out.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vectors in, scores out - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 3 of 8. The two ends of a transformer by hand: embedding lookup, dot product, unembedding to logits, and softmax, then the same moves on a real trained table of 2,048 tokens.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 3 · Vectors in, scores out - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 3 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 3 of 8</div>
+    <h1>Vectors in, <span class="accent">scores</span> out</h1>
+    <p class="sub">A transformer is a long middle with a very short beginning and a very short end. The beginning turns a token number into a row of numbers. The end turns a row of numbers into odds for the next token. Both use the same table, and between them they need only three operations: look up, dot product, softmax. Tonight you do all three by hand, then on a trained table.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Core</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">Paper first, then JavaScript in the page</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · In, compare, out</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: both ends</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Session 1's table had one row per word and one column per word, and no way to notice that "policy" and "claim" behave alike. Replace the counts with a short row of numbers for each token, and similar tokens can have similar rows. What is learned about one is then partly learned about the other. That is the whole reason for vectors here. Embeddings as a search tool are a different use of the same idea, covered in <a href="https://phoebefu6.github.io/learn-rag-with-phoebe/courses/b1-embeddings.html">the RAG course</a>.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> Softmax in your fingers: you will be able to look at two logits and say roughly what the odds are. And a correct sentence about embeddings that avoids the usual overstatement: "closeness means used alike in the training text."</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers embedding lookup</span>
+      <h2>A row number becomes a place</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The embedding table has one row per token. Token 3 goes in, row 3 comes out. That is the complete operation. All the interest lies in what the rows contain, and training decides that.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 310" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The embedding table as four rows of two numbers: claim 2 0, policy 2 1, river 0 2, bank 1 2. On the right the same four as points on a plane whose axes are paperwork and water. Claim and policy lie to the right, river and bank at the top, bank between river and policy.">
+        <defs>
+          <filter id="b3aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b3aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b3aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b3aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b3aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b3aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b3aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b3aV { font: 800 18px Inter, sans-serif; fill: #35277F; }
+        </style>
+        <g filter="url(#b3aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="120" y="56" width="160" height="34" rx="5" fill="#F4F2FF" transform="rotate(0.4 200 73)" stroke="#725BE6"/>
+          <rect x="120" y="98" width="160" height="34" rx="5" fill="#F4F2FF" transform="rotate(-0.4 200 115)" stroke="#725BE6"/>
+          <rect x="120" y="140" width="160" height="34" rx="5" fill="#F4F2FF" transform="rotate(0.4 200 157)" stroke="#725BE6"/>
+          <rect x="120" y="182" width="160" height="34" rx="5" fill="#F7A8C4" transform="rotate(-0.4 200 199)" stroke="#5E1139"/>
+          <path d="M470 230 L830 230" marker-end="url(#b3aAr)"/>
+          <path d="M470 230 L470 44" marker-end="url(#b3aAr)"/>
+          <circle cx="730" cy="230" r="7" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="730" cy="155" r="7" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="470" cy="80" r="7" fill="#C7BDFB" stroke="#725BE6"/>
+          <circle cx="600" cy="80" r="7" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M290 198 C380 198 500 60 588 78" marker-end="url(#b3aAr)" stroke="#5E1139" stroke-dasharray="5 4"/>
+        </g>
+        <text class="b3aH" x="30" y="30">THE TABLE</text>
+        <text class="b3aH" x="470" y="30">THE SAME ROWS AS PLACES</text>
+        <text class="b3aL" x="108" y="78" text-anchor="end">claim</text>
+        <text class="b3aL" x="108" y="120" text-anchor="end">policy</text>
+        <text class="b3aL" x="108" y="162" text-anchor="end">river</text>
+        <text class="b3aL" x="108" y="204" text-anchor="end">bank</text>
+        <text class="b3aV" x="200" y="80" text-anchor="middle">[2, 0]</text>
+        <text class="b3aV" x="200" y="122" text-anchor="middle">[2, 1]</text>
+        <text class="b3aV" x="200" y="164" text-anchor="middle">[0, 2]</text>
+        <text class="b3aV" x="200" y="206" text-anchor="middle">[1, 2]</text>
+        <text class="b3aL" x="742" y="222">claim</text>
+        <text class="b3aL" x="742" y="159">policy</text>
+        <text class="b3aL" x="484" y="74">river</text>
+        <text class="b3aB" x="612" y="74">bank</text>
+        <text class="b3aA" x="830" y="250" text-anchor="end">paperwork →</text>
+        <text class="b3aA" x="462" y="60" text-anchor="end">water</text>
+        <text class="b3aN" x="30" y="288">Hand-made so you can check it. In a trained model there are more directions, and nobody labels them.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a lookup turns a row number into a place; nothing is computed yet</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What a direction can mean<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>In the toy table the first number stands for paperwork and the second for water, because we said so. A trained table is found by adjusting random numbers until guesses improve, and its directions come without labels. Some turn out to line up with something you can name. Many do not.</p>
+        <p>GPT-2 small uses 768 numbers per token and the bench model 64.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>One row per token, not per meaning<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"bank" gets one row. In the toy it sits at [1, 2], a compromise between paperwork and water. The compromise is unavoidable: the lookup happens before any other word has been considered. Everything that adapts a word to its sentence happens after this step, beginning in session 4.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the dot product</span>
+      <h2>One number for two rows</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Multiply matching numbers and add. A large result means the rows point the same way; zero means they have nothing in common; negative means they point apart. Nearly everything a transformer decides is decided by a dot product.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dot products between all pairs. Claim: claim 4, policy 4, river 0, bank 2. Policy: 4, 5, 2, 4. River: 0, 2, 4, 4. Bank: 2, 4, 4, 5. A worked example on the right: policy dot bank is 2 times 1 plus 1 times 2, which is 4.">
+        <defs>
+          <filter id="b3bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b3bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b3bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b3bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b3bV { font: 800 18px Inter, sans-serif; fill: #35277F; }
+        </style>
+        <g filter="url(#b3bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="120" y="60" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="200" y="60" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="280" y="60" width="74" height="36" rx="4" fill="#FFFFFF" stroke="#725BE6"/>
+          <rect x="360" y="60" width="74" height="36" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="120" y="102" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="200" y="102" width="74" height="36" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="280" y="102" width="74" height="36" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="360" y="102" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="120" y="144" width="74" height="36" rx="4" fill="#FFFFFF" stroke="#725BE6"/>
+          <rect x="200" y="144" width="74" height="36" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="280" y="144" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="360" y="144" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="120" y="186" width="74" height="36" rx="4" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="200" y="186" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="280" y="186" width="74" height="36" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="360" y="186" width="74" height="36" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="490" y="60" width="360" height="120" rx="10" fill="#F4F2FF" transform="rotate(0.3 670 120)" stroke="#725BE6"/>
+        </g>
+        <text class="b3bH" x="30" y="30">EVERY PAIR, ONE NUMBER</text>
+        <text class="b3bL" x="157" y="52" text-anchor="middle">claim</text>
+        <text class="b3bL" x="237" y="52" text-anchor="middle">policy</text>
+        <text class="b3bL" x="317" y="52" text-anchor="middle">river</text>
+        <text class="b3bL" x="397" y="52" text-anchor="middle">bank</text>
+        <text class="b3bL" x="108" y="83" text-anchor="end">claim</text>
+        <text class="b3bL" x="108" y="125" text-anchor="end">policy</text>
+        <text class="b3bL" x="108" y="167" text-anchor="end">river</text>
+        <text class="b3bL" x="108" y="209" text-anchor="end">bank</text>
+        <text class="b3bV" x="157" y="84" text-anchor="middle">4</text>
+        <text class="b3bV" x="237" y="84" text-anchor="middle">4</text>
+        <text class="b3bV" x="317" y="84" text-anchor="middle">0</text>
+        <text class="b3bV" x="397" y="84" text-anchor="middle">2</text>
+        <text class="b3bV" x="157" y="126" text-anchor="middle">4</text>
+        <text class="b3bV" x="237" y="126" text-anchor="middle">5</text>
+        <text class="b3bV" x="317" y="126" text-anchor="middle">2</text>
+        <text class="b3bV" x="397" y="126" text-anchor="middle">4</text>
+        <text class="b3bV" x="157" y="168" text-anchor="middle">0</text>
+        <text class="b3bV" x="237" y="168" text-anchor="middle">2</text>
+        <text class="b3bV" x="317" y="168" text-anchor="middle">4</text>
+        <text class="b3bV" x="397" y="168" text-anchor="middle">4</text>
+        <text class="b3bV" x="157" y="210" text-anchor="middle">2</text>
+        <text class="b3bV" x="237" y="210" text-anchor="middle">4</text>
+        <text class="b3bV" x="317" y="210" text-anchor="middle">4</text>
+        <text class="b3bV" x="397" y="210" text-anchor="middle">5</text>
+        <text class="b3bH" x="508" y="86">policy · bank</text>
+        <text class="b3bL" x="508" y="112">[2, 1] · [1, 2]</text>
+        <text class="b3bL" x="508" y="136">= 2 × 1 + 1 × 2</text>
+        <text class="b3bV" x="508" y="164">= 4</text>
+        <text class="b3bN" x="30" y="262">claim · river = 0: they share no direction. Longer rows score higher, which is why closeness tables divide by length (cosine).</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - multiply matching numbers, add them up: one number for how far two rows point the same way</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>On the trained table<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Step 5 asks the bench model for the nearest rows, using cosine, which is the dot product after both rows are scaled to length 1. "father" finds mother, sister, husband, son, brother. "tom" finds jim, huck and joe. "bank" is at 0.64 from "river" and 0.37 from "money", because the books it read are fuller of rivers than of banking.</p>
+        <p>Note "happy": "sorry" is as near as "glad", 0.59 each. They fill the same gap in a sentence. Close does not mean similar in meaning, let alone in approval.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>Someone at the help desk proposes to group customer messages by closeness and answer each group with one template. "My claim was approved" and "my claim was rejected" will land in one group: same subject, same shape, one word apart, and that one word is a neighbour of the other. Closeness finds the topic. It is a poor judge of the verdict.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers unembedding and softmax</span>
+      <h2>The same table, used backwards</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">After the middle of the model has done its work, the last position holds a row of numbers: the state. Compare it with every row of the table by dot product and each token gets a raw score, a logit. Softmax turns the scores into odds.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="From a state to odds. The state is 2 and 0.5. Its dot product with every row of the table gives logits: claim 4, policy 4.5, river 1, bank 3. Raising e to each gives 54.60, 90.02, 2.72 and 20.09. Dividing by their total gives odds 0.326, 0.538, 0.016 and 0.120.">
+        <defs>
+          <filter id="b3cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b3cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b3cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b3cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b3cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b3cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b3cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b3cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="110" width="130" height="60" rx="8" fill="#F7A8C4" transform="rotate(-0.6 95 140)" stroke="#5E1139"/>
+          <path d="M164 140 L206 140" marker-end="url(#b3cAr)"/>
+          <rect x="300" y="62" width="64" height="34" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="300" y="106" width="64" height="34" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="300" y="150" width="64" height="34" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="300" y="194" width="64" height="34" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <path d="M370 79 L402 79" marker-end="url(#b3cAr)"/>
+          <path d="M370 123 L402 123" marker-end="url(#b3cAr)"/>
+          <path d="M370 167 L402 167" marker-end="url(#b3cAr)"/>
+          <path d="M370 211 L402 211" marker-end="url(#b3cAr)"/>
+          <rect x="410" y="62" width="84" height="34" rx="5" fill="#FFFFFF"/>
+          <rect x="410" y="106" width="84" height="34" rx="5" fill="#FFFFFF"/>
+          <rect x="410" y="150" width="84" height="34" rx="5" fill="#FFFFFF"/>
+          <rect x="410" y="194" width="84" height="34" rx="5" fill="#FFFFFF"/>
+          <path d="M500 79 L532 79" marker-end="url(#b3cAr)"/>
+          <path d="M500 123 L532 123" marker-end="url(#b3cAr)"/>
+          <path d="M500 167 L532 167" marker-end="url(#b3cAr)"/>
+          <path d="M500 211 L532 211" marker-end="url(#b3cAr)"/>
+          <rect x="540" y="66" width="124" height="26" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="540" y="110" width="204" height="26" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="540" y="154" width="6" height="26" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="540" y="198" width="46" height="26" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+        </g>
+        <text class="b3cH" x="30" y="36">STATE</text>
+        <text class="b3cB" x="95" y="146" text-anchor="middle">[2, 0.5]</text>
+        <text class="b3cH" x="300" y="36">LOGIT</text>
+        <text class="b3cH" x="410" y="36">e^LOGIT</text>
+        <text class="b3cH" x="540" y="36">ODDS</text>
+        <text class="b3cL" x="290" y="84" text-anchor="end">claim</text>
+        <text class="b3cL" x="290" y="128" text-anchor="end">policy</text>
+        <text class="b3cL" x="290" y="172" text-anchor="end">river</text>
+        <text class="b3cL" x="290" y="216" text-anchor="end">bank</text>
+        <text class="b3cL" x="332" y="84" text-anchor="middle">4</text>
+        <text class="b3cL" x="332" y="128" text-anchor="middle">4.5</text>
+        <text class="b3cL" x="332" y="172" text-anchor="middle">1</text>
+        <text class="b3cL" x="332" y="216" text-anchor="middle">3</text>
+        <text class="b3cL" x="452" y="84" text-anchor="middle">54.60</text>
+        <text class="b3cL" x="452" y="128" text-anchor="middle">90.02</text>
+        <text class="b3cL" x="452" y="172" text-anchor="middle">2.72</text>
+        <text class="b3cL" x="452" y="216" text-anchor="middle">20.09</text>
+        <text class="b3cA" x="674" y="84">0.326</text>
+        <text class="b3cA" x="754" y="128">0.538</text>
+        <text class="b3cA" x="556" y="172">0.016</text>
+        <text class="b3cA" x="596" y="216">0.120</text>
+        <text class="b3cN" x="30" y="270">Logit is the working name for a raw score before softmax. A gap of 0.5 between policy and claim became 0.538 against 0.326.</text>
+        <text class="b3cN" x="30" y="292">Only gaps matter: add 100 to every logit and the odds do not move.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the table that read the tokens in is used again to score the next one out</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Softmax in three moves<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Raise e to each score, which makes everything positive. Add them up. Divide each by the total. The order is kept, gaps become ratios: one logit ahead means about 2.7 times the odds, two ahead about 7.4, three about 20.</p>
+        <p>Temperature from session 1 fits in here: divide every logit by T before the first move. And since only gaps matter, adding 100 to every score changes nothing, which is how real code avoids numbers too large to hold: it subtracts the largest first.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the same table twice<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>GPT-2 uses one table at both ends, and so does the bench model. The practice is called weight tying. It saves 38.6 million numbers in GPT-2 small and rests on a sensible idea: the place where a token is read in is a good description of the place where the state should be when that token comes next. Not every model does it.</p>
+        <p>With nothing at all between the two ends, the best such a machine can do is learn what follows what: session 1's bigram table, squeezed through a narrow row of numbers.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Both ends by hand, then for real</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Steps 1 to 4 use numbers small enough for paper. Work out policy · bank and the four logits before you run them.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build: look up a row, dot products between rows, state to logits, softmax to odds, then the same moves on the bench model&#x27;s table of 2,048 rows of 64 numbers.">
+        <defs>
+          <filter id="b3dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b3dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b3dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b3dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b3dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b3dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b3dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 103 90)" stroke="#725BE6"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)" stroke="#725BE6"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)" stroke="#725BE6"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 607 90)" stroke="#725BE6"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 775 90)" stroke="#5E1139"/>
+          <path d="M178 90 L194 90" marker-end="url(#b3dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b3dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b3dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b3dAr)"/>
+        </g>
+        <text class="b3dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b3dH" x="44" y="82">1 look up</text>
+        <text class="b3dH" x="212" y="82">2 dot product</text>
+        <text class="b3dH" x="380" y="82">3 unembed</text>
+        <text class="b3dH" x="548" y="82">4 softmax</text>
+        <text class="b3dB" x="716" y="82">5 for real</text>
+        <text class="b3dS" x="44" y="104">id to row</text>
+        <text class="b3dS" x="212" y="104">row against row</text>
+        <text class="b3dS" x="380" y="104">state to scores</text>
+        <text class="b3dS" x="548" y="104">scores to odds</text>
+        <text class="b3dB" x="716" y="104">2,048 × 64</text>
+        <text class="b3dN" x="30" y="176">Everything between "look up" and "unembed" is what sessions 4, 5 and 6 fill in.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - three operations, used again in every later session</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Look up.</strong> Four tokens, two numbers each.</p>
+        <div class="hlw-run" data-title="Step 1 · look a token up"><script type="text/plain">
+const vocab = ["claim", "policy", "river", "bank"];
+const E = [            // one row per token: [paperwork, water]
+  [2, 0],              // claim
+  [2, 1],              // policy
+  [0, 2],              // river
+  [1, 2],              // bank
+];
+const look = w => E[vocab.indexOf(w)];
+print("claim ->", JSON.stringify(look("claim")));
+print("bank  ->", JSON.stringify(look("bank")));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Compare all pairs.</strong> The table should be the same above and below its diagonal. Why?</p>
+        <div class="hlw-run" data-title="Step 2 · measure closeness with a dot product"><script type="text/plain">
+const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+for (const a of vocab) print(a.padEnd(7), vocab.map(b => (b + " " + dot(look(a), look(b))).padEnd(10)).join(" "));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Score the next token.</strong> The state [2, 0.5] says "mostly paperwork". Predict the winner.</p>
+        <div class="hlw-run" data-title="Step 3 · from a vector back to scores"><script type="text/plain">
+const state = [2, 0.5];                       // where the model ended up after reading
+const logits = E.map(row => dot(row, state)); // one score per token: the unembedding
+vocab.forEach((w, i) => print(w.padEnd(7), "logit", logits[i]));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Softmax.</strong> Then test the claim that only gaps matter.</p>
+        <div class="hlw-run" data-title="Step 4 · softmax turns scores into odds"><script type="text/plain">
+function softmax(z) { const e = z.map(Math.exp), s = e.reduce((a, b) => a + b, 0); return e.map(v => v / s); }
+const p = softmax(logits);
+vocab.forEach((w, i) => print(w.padEnd(7), "e^" + logits[i] + " =", Math.exp(logits[i]).toFixed(2).padStart(7), "  p", p[i].toFixed(3)));
+print("sum", p.reduce((a, b) => a + b, 0).toFixed(3), "  add 100 to every logit, p(policy) is still", softmax(logits.map(v => v + 100))[1].toFixed(3));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>The trained table.</strong> Change the word list and look for a neighbour that is a mistake, and one that is a joke.</p>
+        <div class="hlw-run" data-title="Step 5 · the same moves in a trained model"><script type="text/plain">
+print("table:", HLW.weights["tok.weight"].length, "rows of", HLW.cfg.d, "numbers");
+for (const w of ["river", "bank", "morning", "father", "tom", "two", "happy", "monday"]) {
+  const n = HLW.near(w, 5);
+  print(w.padEnd(8), n ? n.map(x => x.token.trim() + " " + x.cos.toFixed(2)).join("  ") : "is split into " + HLW.encode(w).length + " tokens, so it has no single row");
+}
+const row = w => HLW.weights["tok.weight"][HLW.encode(w)[0]];
+for (const [a, b] of [["bank", "river"], ["bank", "money"], ["river", "two"]]) print("cosine", a, b, HLW.cosine(row(a), row(b)).toFixed(2));
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Move the state.</strong> In step 3 set it to [0, 2] and rerun step 4. Everything the middle of a transformer does is to move this one row to a better place before the table is used again.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 4</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Give "loan" a row</strong> in the toy table so that it scores higher with "bank" than "river" does, without moving any other row.</li>
+      <li><strong>Compute softmax of [1, 1, 1] and of [3, 1, 1]</strong> by hand to two decimals.</li>
+      <li><strong>Find three neighbours in the trained table</strong> that share a use and not a meaning.</li>
+      <li><strong>Write the scores table for four words of a sentence of yours,</strong> all pairs. Session 4 starts from a table of that shape.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 3 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · Logits are 5 and 3. Roughly how do the odds compare?</p>
+      <button class="qopt" type="button">A · 5 to 3</button>
+      <button class="qopt" type="button">B · 2 to 1</button>
+      <button class="qopt" type="button">C · About 7 to 1</button>
+      <button class="qopt" type="button">D · About 100 to 1</button>
+      <p class="qwhy">Only the gap counts. A gap of 2 gives e squared, about 7.4.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · What does the unembedding do?</p>
+      <button class="qopt" type="button">A · Compares the final state with every token's row to give one score each</button>
+      <button class="qopt" type="button">B · Removes tokens from the vocabulary</button>
+      <button class="qopt" type="button">C · Turns the text back into letters</button>
+      <button class="qopt" type="button">D · Trains the table</button>
+      <p class="qwhy">One dot product per token. In GPT-2 and in the bench model the rows are the very ones used for the lookup.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · "approved" and "rejected" turn out to be close neighbours. What does this tell you?</p>
+      <button class="qopt" type="button">A · The table is broken</button>
+      <button class="qopt" type="button">B · They mean the same</button>
+      <button class="qopt" type="button">C · The model prefers approval</button>
+      <button class="qopt" type="button">D · They are used in the same places, so closeness alone cannot separate them</button>
+      <p class="qwhy">Embeddings are shaped by use. Opposites share their surroundings.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Embedding, shared weights at both ends, softmax</span><span class="note">Vaswani et al., 2017, section 3.4; OpenAI's GPT-2 source, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">A model with nothing in the middle learns bigram statistics</span><span class="note">Elhage et al., 2021, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every neighbour, score and cosine</span><span class="note">Computed by the code on this page from the bench model's table</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The four-word table and the message-grouping idea</span><span class="note">Constructed for teaching</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Vector search, chunking, indexes</span><span class="note">Not covered; linked to the RAG course</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 3 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Embedding</b><span>Row number in, row of numbers out.</span></div>
+      <div class="cheat-item"><b>Dot product</b><span>Multiply matching numbers, add. High is same direction.</span></div>
+      <div class="cheat-item"><b>Cosine</b><span>Dot product after scaling both to length 1.</span></div>
+      <div class="cheat-item"><b>Logit</b><span>State against one row: the raw score.</span></div>
+      <div class="cheat-item"><b>Softmax</b><span>e to the score, divide by the total. Only gaps matter.</span></div>
+      <div class="cheat-item"><b>Gap of 1, 2, 3</b><span>About 2.7, 7.4 and 20 times the odds.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Now for the middle. Session 4 takes four tokens and lets each one read the others: queries, keys, values, a mask and a softmax, on numbers small enough for a pencil.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 3 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b2-tokens-from-scratch.html">← Prev: Tokens from scratch</a> &nbsp;·&nbsp; <a href="b4-self-attention-by-hand.html">Next: Self-attention by hand →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

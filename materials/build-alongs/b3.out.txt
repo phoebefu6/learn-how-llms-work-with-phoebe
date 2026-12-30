@@ -1,0 +1,36 @@
+== Step 1 · look a token up
+claim -> [2,0]
+bank  -> [1,2]
+
+== Step 2 · measure closeness with a dot product
+claim   claim 4    policy 4   river 0    bank 2    
+policy  claim 4    policy 5   river 2    bank 4    
+river   claim 0    policy 2   river 4    bank 4    
+bank    claim 2    policy 4   river 4    bank 5    
+
+== Step 3 · from a vector back to scores
+claim   logit 4
+policy  logit 4.5
+river   logit 1
+bank    logit 3
+
+== Step 4 · softmax turns scores into odds
+claim   e^4 =   54.60   p 0.326
+policy  e^4.5 =   90.02   p 0.538
+river   e^1 =    2.72   p 0.016
+bank    e^3 =   20.09   p 0.120
+sum 1.000   add 100 to every logit, p(policy) is still 0.538
+
+== Step 5 · the same moves in a trained model
+table: 2048 rows of 64 numbers
+river    boat 0.74  country 0.71  village 0.66  bank 0.64  ground 0.64
+bank     river 0.64  boat 0.60  break 0.57  shore 0.57  island 0.56
+morning  afternoon 0.92  evening 0.85  day 0.79  night 0.74  year 0.71
+father   mother 0.81  sister 0.79  husband 0.78  son 0.74  brother 0.72
+tom      jim 0.67  huck 0.66  joe 0.59  harris 0.56  george 0.52
+two      three 0.83  five 0.68  four 0.66  six 0.62  other 0.59
+happy    pleasant 0.68  beautiful 0.62  glad 0.59  sorry 0.59  late 0.58
+monday   is split into 2 tokens, so it has no single row
+cosine bank river 0.64
+cosine bank money 0.37
+cosine river two 0.08

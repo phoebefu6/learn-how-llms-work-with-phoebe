@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 1 of 8. Build a bigram language model on paper: count pairs, turn counts into probabilities, score with cross-entropy, bend with temperature, and watch 45 percent of its sentences come out new.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="The counting model - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 1 of 8. Build a bigram language model on paper: count pairs, turn counts into probabilities, score with cross-entropy, bend with temperature, and watch 45 percent of its sentences come out new.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b1-the-counting-model.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The counting model - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 1 of 8. Build a bigram language model on paper: count pairs, turn counts into probabilities, score with cross-entropy, bend with temperature, and watch 45 percent of its sentences come out new.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 1 · The counting model - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 1 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 1 of 8</div>
+    <h1>The <span class="accent">counting</span> model</h1>
+    <p class="sub">The smallest language model that deserves the name is a table: for each word, how often each other word came next. It fits on an index card, it writes sentences, it can be scored, and it already invents things nobody said. Tonight you build it by hand, measure it with the same loss that trains the largest models, and keep that measure for the seven sessions that follow.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Start here</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">Paper first, then JavaScript in the page</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Table, loss, invention</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: a model on a card</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Everything in this track answers one question: given the text so far, what comes next, and how sure should we be? Tonight's answer looks back exactly one word. Session 2 changes what counts as a word, sessions 3 to 6 build a machine that can look back over all of them, session 7 trains it, and session 8 puts the finished thing on a bench with every number exposed. The scoring rule you learn tonight never changes.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A working model whose every number you computed yourself, and a sentence it wrote that was in nobody's text. You will also be able to say what a loss of 0.693 means without looking it up: a coin flip between two words.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the bigram table</span>
+      <h2>A model is a table of what follows what</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Take a text, slide a two-word window along it, and count. The result is called a bigram model, and it is where Andrej Karpathy's "Zero to Hero" lectures start too, with characters in place of words. The text here is four constructed sentences from the Inkwell help desk.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A bigram table drawn from a twenty-word text. Rows are the current word, columns the next word. After the: claim 2, policy 1, clause 1. After claim: is 2. After is: open 2, closed 1, new 1. After open: full stop 2. The row for the is highlighted; dividing it by its total of 4 gives 0.50, 0.25, 0.25.">
+        <defs>
+          <filter id="b1aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b1aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b1aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b1aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b1aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b1aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b1aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+          .b1aV { font: 800 18px Inter, sans-serif; fill: #35277F; }
+        </style>
+        <g filter="url(#b1aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="150" y="50" width="700" height="200" rx="8" fill="#FFFFFF"/>
+          <path d="M150 90 L850 90" stroke="#CBC6E0"/>
+          <path d="M150 130 L850 130" stroke="#CBC6E0"/>
+          <path d="M150 170 L850 170" stroke="#CBC6E0"/>
+          <path d="M150 210 L850 210" stroke="#CBC6E0"/>
+          <path d="M250 50 L250 210" stroke="#CBC6E0"/>
+          <path d="M350 50 L350 210" stroke="#CBC6E0"/>
+          <path d="M450 50 L450 210" stroke="#CBC6E0"/>
+          <path d="M550 50 L550 210" stroke="#CBC6E0"/>
+          <path d="M650 50 L650 210" stroke="#CBC6E0"/>
+          <path d="M750 50 L750 210" stroke="#CBC6E0"/>
+          <rect x="154" y="94" width="92" height="32" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="254" y="94" width="92" height="32" rx="5" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="354" y="94" width="92" height="32" rx="5" fill="#FEF0F5" stroke="#5E1139"/>
+          <rect x="454" y="134" width="92" height="32" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="554" y="174" width="92" height="32" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="654" y="174" width="92" height="32" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+          <rect x="754" y="174" width="92" height="32" rx="5" fill="#F4F2FF" stroke="#725BE6"/>
+        </g>
+        <text class="b1aH" x="30" y="30">NOW (row) → NEXT (column)</text>
+        <text class="b1aA" x="200" y="75" text-anchor="middle">claim</text>
+        <text class="b1aA" x="300" y="75" text-anchor="middle">policy</text>
+        <text class="b1aA" x="400" y="75" text-anchor="middle">clause</text>
+        <text class="b1aA" x="500" y="75" text-anchor="middle">is</text>
+        <text class="b1aA" x="600" y="75" text-anchor="middle">open</text>
+        <text class="b1aA" x="700" y="75" text-anchor="middle">closed</text>
+        <text class="b1aA" x="800" y="75" text-anchor="middle">new</text>
+        <text class="b1aL" x="138" y="115" text-anchor="end">the</text>
+        <text class="b1aL" x="138" y="155" text-anchor="end">claim</text>
+        <text class="b1aL" x="138" y="195" text-anchor="end">is</text>
+        <text class="b1aL" x="138" y="235" text-anchor="end">open</text>
+        <text class="b1aV" x="200" y="116" text-anchor="middle">2</text>
+        <text class="b1aV" x="300" y="116" text-anchor="middle">1</text>
+        <text class="b1aV" x="400" y="116" text-anchor="middle">1</text>
+        <text class="b1aV" x="500" y="156" text-anchor="middle">2</text>
+        <text class="b1aV" x="600" y="196" text-anchor="middle">2</text>
+        <text class="b1aV" x="700" y="196" text-anchor="middle">1</text>
+        <text class="b1aV" x="800" y="196" text-anchor="middle">1</text>
+        <text class="b1aS" x="170" y="235">after "open" comes only the full stop, seen 2 times</text>
+        <text class="b1aB" x="150" y="278">row "the": 2 + 1 + 1 = 4, so 0.50, 0.25, 0.25</text>
+        <text class="b1aN" x="30" y="312">Text: the claim is open . the claim is closed . the policy is open . the clause is new .   Empty cells were never seen.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - the whole model is this grid: find the row for the current word, read across</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>From counts to odds<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Divide each row by its total and the row becomes a set of odds that sums to 1. After "the": claim 0.50, policy 0.25, clause 0.25. That division is the entire training procedure. There is nothing to optimise, because for a table of pairs the counted shares are already the best possible answer.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>What it cannot see<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"The claim is" and "the policy is" lead to the same row, the row for "is". Whatever the first words said has been forgotten. Looking back two words needs a row for every pair, three words a row for every triple, and most of those rows would be empty: no text is long enough to fill them. The transformer is the way out of that trap. It looks back over everything without needing a row for everything.</p>
+        <p>There is a neat bridge between the two. In 2021 Anthropic researchers pointed out that a transformer with zero layers, only an embedding and an unembedding, can learn nothing except bigram statistics. This table is the ground floor of the same building.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers cross-entropy loss</span>
+      <h2>Scoring a guess with one number</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">How good is a model? Show it real text, and at each step look only at the probability it gave to the word that did come next. Take minus the natural logarithm. Average. That is cross-entropy, and it is the number on every training chart you will ever see.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="How surprise falls as probability rises: minus the natural log of p. At p 1.00 the loss is 0. At 0.50 it is 0.693. At 0.25 it is 1.386. At 0.05 it is 2.996. As p goes to 0 the loss goes to infinity.">
+        <defs>
+          <filter id="b1bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b1bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b1bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b1bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b1bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b1bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+          .b1bX { font: 800 12px Inter, sans-serif; fill: #991B1B; }
+        </style>
+        <g filter="url(#b1bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M110 40 L110 250 L830 250"/>
+          <path d="M118 48 C126 96 134 112 146 124 C190 164 240 180 290 192 C350 206 410 215 470 221 C590 234 710 243 828 248" stroke="#725BE6" stroke-width="3"/>
+          <circle cx="146" cy="124" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="290" cy="192" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="470" cy="221" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="828" cy="248" r="6" fill="#F7A8C4" stroke="#5E1139"/>
+        </g>
+        <text class="b1bH" x="30" y="26">SURPRISE = -ln(p)</text>
+        <text class="b1bA" x="470" y="276" text-anchor="middle">probability the model gave to the word that came next</text>
+        <text class="b1bB" x="160" y="120">p 0.05 → 2.996</text>
+        <text class="b1bB" x="304" y="186">p 0.25 → 1.386</text>
+        <text class="b1bB" x="484" y="214">p 0.50 → 0.693</text>
+        <text class="b1bB" x="820" y="236" text-anchor="end">p 1 → 0</text>
+        <text class="b1bX" x="134" y="56">p 0 → no limit</text>
+        <text class="b1bS" x="100" y="254" text-anchor="end">0</text>
+        <text class="b1bN" x="30" y="308">Average this over every word and you have the loss: the one number that training pushes down, in this table and in the largest models.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - being sure and wrong is what costs the most: the curve climbs without limit on the left</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Read the number<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"The claim is open ." scores 0.693, 0, 0.693, 0: an average of 0.347. The zeros are the steps with only one possible continuation. "The clause is closed ." averages 0.693. A useful trick is to undo the logarithm: e to the power 0.693 is 2, so on average this model is as unsure as someone choosing between two equally likely words. That figure is called perplexity.</p>
+        <p>Now "the policy is paid ." The table never saw "is paid", so it gave that pair probability zero, and the loss is infinite. One word it was certain would never come has ruined the whole score. Real models avoid this by never giving anything exactly zero.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Patching the zeros<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The classic patch is to pretend every pair was seen once more than it was. Then "is paid" gets a small share, and the known pairs give up a little of theirs. It works, and it is crude: every unseen pair gets the same share, sensible or absurd. A neural network does better because it can notice that "paid" behaves like "closed" and lend it some of the odds. That is what the vectors of session 3 are for.</p>
+        <p>How a network moves its numbers to lower the loss is <a href="https://phoebefu6.github.io/learn-deep-learning-with-phoebe/">the deep learning course</a>'s subject; here we only need the loss itself.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers generation</span>
+      <h2>It writes, and it invents</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">Start at "the", draw a word from its row, move to that word's row, and repeat until a full stop. Done a thousand times with a fixed seed, the table wrote nine different sentences. It had only ever read four.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="What 1,000 generated sentences look like. Seen in the text: the claim is open 246, the policy is open 130, the claim is closed 115, the clause is new 59; together 550. Never in the text: the claim is new 133, the clause is open 120, the policy is closed 73, the policy is new 68, the clause is closed 56; together 450.">
+        <defs>
+          <filter id="b1cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b1cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b1cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b1cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b1cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b1cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b1cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="250" y="44" width="418" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="250" y="70" width="221" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="250" y="96" width="196" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="250" y="122" width="100" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="250" y="148" width="226" height="18" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="250" y="174" width="204" height="18" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="250" y="200" width="124" height="18" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="250" y="226" width="116" height="18" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="250" y="252" width="95" height="18" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+        </g>
+        <text class="b1cH" x="30" y="28">1,000 SENTENCES WRITTEN BY THE TABLE</text>
+        <text class="b1cL" x="240" y="58" text-anchor="end">the claim is open</text>
+        <text class="b1cL" x="240" y="84" text-anchor="end">the policy is open</text>
+        <text class="b1cL" x="240" y="110" text-anchor="end">the claim is closed</text>
+        <text class="b1cL" x="240" y="136" text-anchor="end">the clause is new</text>
+        <text class="b1cL" x="240" y="162" text-anchor="end">the claim is new</text>
+        <text class="b1cL" x="240" y="188" text-anchor="end">the clause is open</text>
+        <text class="b1cL" x="240" y="214" text-anchor="end">the policy is closed</text>
+        <text class="b1cL" x="240" y="240" text-anchor="end">the policy is new</text>
+        <text class="b1cL" x="240" y="266" text-anchor="end">the clause is closed</text>
+        <text class="b1cA" x="678" y="58">246</text>
+        <text class="b1cA" x="481" y="84">130</text>
+        <text class="b1cA" x="456" y="110">115</text>
+        <text class="b1cA" x="360" y="136">59</text>
+        <text class="b1cB" x="486" y="162">133</text>
+        <text class="b1cB" x="464" y="188">120</text>
+        <text class="b1cB" x="384" y="214">73</text>
+        <text class="b1cB" x="376" y="240">68</text>
+        <text class="b1cB" x="355" y="266">56</text>
+        <text class="b1cA" x="700" y="84">in the text: 550</text>
+        <text class="b1cB" x="700" y="190">never in the text: 450</text>
+        <text class="b1cN" x="30" y="308">Every pair of neighbours in a pink sentence was really seen. Only the combination is new. The table has no way to know that.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - 45 percent of the output is fluent, and was never written by anyone</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>"The clause is closed" came out 56 times. It is grammatical, it is in the house style, and every step of it is supported by the data. No one ever wrote it, and whether it is true was never a question the model could ask. Scale changes how good the invention is. It does not add the missing question.</p>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Is that a flaw?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>It is the reason the thing is useful at all. A model that could only repeat its text would be a tape recorder. Combining known pieces in new ways is what lets a model answer a question nobody has asked in those words before. The same ability writes the helpful paraphrase and the clause that does not exist. Foundations session 6 picks this up from the user's side.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Build it on a card, then in the page</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Do steps 1 and 2 with a pencil before you press Run. The code boxes are editable and run in this page; each one runs the earlier ones first, so change the text in step 1 and everything after it follows.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build-along in five moves: count pairs, divide each row by its total, score a sentence with minus log p, bend the odds with temperature, draw words until a full stop.">
+        <defs>
+          <filter id="b1dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b1dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b1dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b1dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b1dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b1dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b1dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#FFFFFF" transform="rotate(0.8 103 90)"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 607 90)"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 775 90)" stroke="#5E1139"/>
+          <path d="M178 90 L194 90" marker-end="url(#b1dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b1dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b1dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b1dAr)"/>
+        </g>
+        <text class="b1dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b1dH" x="44" y="82">1 count</text>
+        <text class="b1dH" x="212" y="82">2 divide</text>
+        <text class="b1dH" x="380" y="82">3 score</text>
+        <text class="b1dH" x="548" y="82">4 temperature</text>
+        <text class="b1dB" x="716" y="82">5 write</text>
+        <text class="b1dS" x="44" y="104">which follows which</text>
+        <text class="b1dS" x="212" y="104">rows sum to 1</text>
+        <text class="b1dS" x="380" y="104">-ln(p), averaged</text>
+        <text class="b1dS" x="548" y="104">raise, renormalise</text>
+        <text class="b1dB" x="716" y="104">draw, append</text>
+        <text class="b1dN" x="30" y="176">Count and divide on paper first: the text is 20 words long, so the whole table fits on an index card.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - five moves; the later sessions replace only the first one with something cleverer</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Count.</strong> Write the 20 words in a line, full stops included, and fill the grid. You should find 19 pairs.</p>
+        <div class="hlw-run" data-title="Step 1 · count which word follows which"><script type="text/plain">
+const text = "the claim is open . the claim is closed . the policy is open . the clause is new .";
+const words = text.split(" ");
+const count = {};
+for (let i = 0; i + 1 < words.length; i++) {
+  const now = words[i], next = words[i + 1];
+  count[now] = count[now] || {};
+  count[now][next] = (count[now][next] || 0) + 1;
+}
+print("words:", words.length, " pairs:", words.length - 1);
+for (const w in count) print(w.padEnd(8), JSON.stringify(count[w]));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Divide.</strong> Each row by its own total. Check that every row sums to 1.</p>
+        <div class="hlw-run" data-title="Step 2 · turn counts into probabilities"><script type="text/plain">
+function probs(word) {
+  const row = count[word] || {}, total = Object.values(row).reduce((a, b) => a + b, 0);
+  return Object.fromEntries(Object.entries(row).map(([w, n]) => [w, n / total]));
+}
+print("after 'the':", JSON.stringify(probs("the")));
+print("after 'is': ", JSON.stringify(probs("is")));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Score three sentences.</strong> Predict which one breaks the model before running it.</p>
+        <div class="hlw-run" data-title="Step 3 · score a sentence with cross-entropy"><script type="text/plain">
+function score(sentence) {
+  const s = sentence.split(" ");
+  let total = 0;
+  for (let i = 0; i + 1 < s.length; i++) {
+    const p = (probs(s[i])[s[i + 1]]) || 0;
+    const loss = -Math.log(p);
+    total += loss;
+    print("  " + (s[i] + " -> " + s[i + 1]).padEnd(18), "p", p.toFixed(2), " loss", loss.toFixed(3));
+  }
+  print("average loss", (total / (s.length - 1)).toFixed(3));
+}
+score("the claim is open .");
+score("the clause is closed .");
+score("the policy is paid .");
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Turn the temperature.</strong> Divide each log probability by T, undo the logarithm, renormalise. On paper: at T = 0.5 every probability is squared, so 0.50, 0.25, 0.25 becomes 0.25, 0.0625, 0.0625, and after dividing by their sum 0.667, 0.167, 0.167.</p>
+        <div class="hlw-run" data-title="Step 4 · bend the odds with temperature"><script type="text/plain">
+function heat(p, T) {
+  const e = Object.entries(p).map(([w, v]) => [w, Math.exp(Math.log(v) / T)]);
+  const sum = e.reduce((a, x) => a + x[1], 0);
+  return e.map(([w, v]) => w + " " + (v / sum).toFixed(3)).join("   ");
+}
+for (const T of [0.2, 0.5, 1, 2]) print("T =", String(T).padEnd(4), heat(probs("the"), T));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Let it write.</strong> The draw is seeded, so your first run prints the counts in the figure. Change the seed and the counts move; the nine sentences do not.</p>
+        <div class="hlw-run" data-title="Step 5 · let the table write"><script type="text/plain">
+function mulberry(seed) {               // a small seeded random source, so your run matches the page
+  return () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function write(rand) {
+  let w = "the", out = [w];
+  while (w !== "." && out.length < 12) {
+    let r = rand(), next;
+    for (const [v, p] of Object.entries(probs(w))) { next = v; r -= p; if (r < 0) break; }
+    out.push(w = next);
+  }
+  return out.join(" ");
+}
+const rand = mulberry(8), made = {};
+for (let i = 0; i < 1000; i++) { const s = write(rand); made[s] = (made[s] || 0) + 1; }
+for (const [s, n] of Object.entries(made).sort((a, b) => b[1] - a[1]))
+  print(String(n).padStart(4), s, text.includes(s) ? "" : "   <- never in the text");
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Change the text.</strong> Paste four sentences from your own field into step 1, lower case, with spaces around the full stops. Count how many of the sentences it writes are new, and how many of the new ones are true.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 2</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Rebuild the table with one extra sentence</strong> of your own and predict which row changes before you run it.</li>
+      <li><strong>Compute the loss of "the claim is new ." by hand.</strong> Then check it in step 3.</li>
+      <li><strong>Add one to every count</strong> in the row for "is", including "paid", and work out the new odds. Which known word lost the most?</li>
+      <li><strong>Write down where a word ends</strong> in "don't", "4,417.50" and "re-open". Session 2 needs your answer.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 1 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="2">
+      <p class="qtext">1 · The model gave the word that came next a probability of 0.25. What is the loss at that step?</p>
+      <button class="qopt" type="button">A · 0.25</button>
+      <button class="qopt" type="button">B · 0.693</button>
+      <button class="qopt" type="button">C · 1.386</button>
+      <button class="qopt" type="button">D · 4</button>
+      <p class="qwhy">Minus the natural log of 0.25 is 1.386. It is twice the loss of a 0.50 step, because 0.25 is a half of a half.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">2 · Why is the loss of "the policy is paid ." infinite?</p>
+      <button class="qopt" type="button">A · The table gave "paid" after "is" a probability of exactly zero</button>
+      <button class="qopt" type="button">B · The sentence is too long</button>
+      <button class="qopt" type="button">C · "Policy" was seen only once</button>
+      <button class="qopt" type="button">D · The temperature was too low</button>
+      <p class="qwhy">Minus the log of zero has no limit. One pair that was judged impossible is enough, whatever the other words scored.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">3 · In 1,000 generated sentences, 450 were never in the text. What does that show?</p>
+      <button class="qopt" type="button">A · The code has a bug</button>
+      <button class="qopt" type="button">B · The seed was badly chosen</button>
+      <button class="qopt" type="button">C · The table stored extra sentences</button>
+      <button class="qopt" type="button">D · Combining real pairs produces fluent sentences that nobody wrote</button>
+      <p class="qwhy">Every neighbouring pair was real. The combination was not. This is where useful paraphrase and confident invention both come from.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Starting from a bigram model</span><span class="note">Karpathy, "Neural Networks: Zero to Hero", lecture list read at source; the text and numbers here are our own</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Zero-layer transformers model bigram statistics</span><span class="note">Elhage et al., "A Mathematical Framework for Transformer Circuits", 2021, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every table, loss and count</span><span class="note">Computed by the code on this page with a fixed seed</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The Inkwell sentences</span><span class="note">Constructed for teaching</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Backpropagation and gradient descent</span><span class="note">Not taught here; linked to the deep learning course</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 1 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Bigram</b><span>Count pairs, divide each row by its total. Training done.</span></div>
+      <div class="cheat-item"><b>Loss</b><span>-ln(p) of the word that came, averaged. 0 is perfect.</span></div>
+      <div class="cheat-item"><b>Three anchors</b><span>p 0.50 is 0.693, p 0.25 is 1.386, p 0 is infinite.</span></div>
+      <div class="cheat-item"><b>Perplexity</b><span>e to the loss: how many equal choices it feels like.</span></div>
+      <div class="cheat-item"><b>Temperature</b><span>Divide log p by T, renormalise. The order never changes.</span></div>
+      <div class="cheat-item"><b>Invention</b><span>450 of 1,000 sentences were new. Every pair was real.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>The table needed us to decide what a word is, and gave up on any word it had not seen. Session 2 solves both with one idea: start from single characters and let the text itself decide which ones belong together.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 1 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="../index.html">← Course home</a> &nbsp;·&nbsp; <a href="b2-tokens-from-scratch.html">Next: Tokens from scratch →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

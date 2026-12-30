@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Builder session 2 of 8. Train a byte pair encoding tokenizer in the page on one public-domain paragraph: count pairs, fuse, repeat, then encode words it has never seen and compare with a 2,000-merge tokenizer.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="Tokens from scratch - learn how llms work with phoebe">
+<meta property="og:description" content="Builder session 2 of 8. Train a byte pair encoding tokenizer in the page on one public-domain paragraph: count pairs, fuse, repeat, then encode words it has never seen and compare with a 2,000-merge tokenizer.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/b2-tokens-from-scratch.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tokens from scratch - learn how llms work with phoebe">
+<meta name="twitter:description" content="Builder session 2 of 8. Train a byte pair encoding tokenizer in the page on one public-domain paragraph: count pairs, fuse, repeat, then encode words it has never seen and compare with a 2,000-merge tokenizer.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Builder session 2 · Tokens from scratch - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Builder session 2 of 8</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Builder track · Session 2 of 8</div>
+    <h1><span class="accent">Tokens</span> from scratch</h1>
+    <p class="sub">The counting model failed on any word it had not seen, and we had to tell it where words begin and end. Byte pair encoding fixes both with a procedure short enough to write on a sticky note: fuse the most frequent neighbours, and repeat. Tonight you train a tokenizer on one paragraph, use it on words that paragraph never contained, and compare it with the one that feeds our bench.</p>
+    <div class="chip-row">
+      <span class="chip level">🟡 Core</span>
+      <span class="chip audience">Analysts, data scientists, engineers, PMs</span>
+      <span class="chip audience">JavaScript in the page, pencil helpful</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · Train, encode, trade off</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: 30 merges</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">A tokenizer is trained before the model and separately from it. It sees text, not meaning, and it uses no neural network. Yet it decides what every later layer will be able to see. The text tonight is the opening of Kenneth Grahame's "The Wind in the Willows", published in 1908 and in the public domain in the United States. For classic word-by-word text processing, before any of this, see <a href="https://phoebefu6.github.io/learn-nlp-text-analytics-with-phoebe/">the text analytics course</a>.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> A working tokenizer in about 25 lines, and an ordered list of merges you can explain one by one. You will also know what the first merge in English almost always looks like, and why.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers training a tokenizer</span>
+      <h2>Fuse the commonest pair, 30 times</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">Split the text into words, each with its leading space, and split the words into characters. Count every pair of neighbours. Fuse the winner everywhere. The counts have changed, so count again.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pieces left after each of the first twelve merges on one paragraph: 326 at the start, then 312, 304, 296, 288, 281, 274, 268, 263, 258, 253, 249, 245. Each bar carries the piece that was fused: space-a, space-h, space-an, th, space-w, space-and, in, space-b, space-th, ing, space-o, space-the.">
+        <defs>
+          <filter id="b2aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .b2aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b2aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b2aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b2aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b2aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="40" y="69" width="48" height="183" rx="4" fill="#FFFFFF" stroke="#725BE6"/>
+          <rect x="103" y="90" width="48" height="162" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="166" y="101" width="48" height="151" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="229" y="113" width="48" height="139" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="292" y="124" width="48" height="128" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="355" y="135" width="48" height="117" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="418" y="145" width="48" height="107" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="481" y="153" width="48" height="99" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="544" y="161" width="48" height="91" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="607" y="168" width="48" height="84" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="670" y="175" width="48" height="77" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="733" y="181" width="48" height="71" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="796" y="187" width="48" height="65" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M30 252 L860 252"/>
+        </g>
+        <text class="b2aH" x="30" y="28">PIECES LEFT IN THE PARAGRAPH, MERGE BY MERGE</text>
+        <text class="b2aS" x="64" y="61" text-anchor="middle">326</text>
+        <text class="b2aS" x="127" y="82" text-anchor="middle">312</text>
+        <text class="b2aS" x="190" y="93" text-anchor="middle">304</text>
+        <text class="b2aS" x="253" y="105" text-anchor="middle">296</text>
+        <text class="b2aS" x="316" y="116" text-anchor="middle">288</text>
+        <text class="b2aS" x="379" y="127" text-anchor="middle">281</text>
+        <text class="b2aS" x="442" y="137" text-anchor="middle">274</text>
+        <text class="b2aS" x="505" y="145" text-anchor="middle">268</text>
+        <text class="b2aS" x="568" y="153" text-anchor="middle">263</text>
+        <text class="b2aS" x="631" y="160" text-anchor="middle">258</text>
+        <text class="b2aS" x="694" y="167" text-anchor="middle">253</text>
+        <text class="b2aS" x="757" y="173" text-anchor="middle">249</text>
+        <text class="b2aS" x="820" y="179" text-anchor="middle">245</text>
+        <text class="b2aL" x="64" y="272" text-anchor="middle">start</text>
+        <text class="b2aL" x="127" y="272" text-anchor="middle">␣a</text>
+        <text class="b2aL" x="190" y="272" text-anchor="middle">␣h</text>
+        <text class="b2aL" x="253" y="272" text-anchor="middle">␣an</text>
+        <text class="b2aL" x="316" y="272" text-anchor="middle">th</text>
+        <text class="b2aL" x="379" y="272" text-anchor="middle">␣w</text>
+        <text class="b2aL" x="442" y="272" text-anchor="middle">␣and</text>
+        <text class="b2aL" x="505" y="272" text-anchor="middle">in</text>
+        <text class="b2aL" x="568" y="272" text-anchor="middle">␣b</text>
+        <text class="b2aL" x="631" y="272" text-anchor="middle">␣th</text>
+        <text class="b2aL" x="694" y="272" text-anchor="middle">ing</text>
+        <text class="b2aL" x="757" y="272" text-anchor="middle">␣o</text>
+        <text class="b2aL" x="820" y="272" text-anchor="middle">␣the</text>
+        <text class="b2aN" x="30" y="304">␣ stands for the space in front of a word. Bars start at 200. After 30 merges the paragraph has 194 pieces.</text>
+        <text class="b2aN" x="30" y="322">Text: the opening of The Wind in the Willows, 1908, lower case.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - "the" was never programmed in: it is merge 12, built on merges 4 and 9</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What the merges discover<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The first winner is the space followed by "a", 14 times in this paragraph: "all", "an", "and", "arms". By merge 6 there is " and". Merge 10 is "ing", merge 12 is " the". Nobody supplied a list of English suffixes. They are what frequent neighbours look like in English.</p>
+        <p>On the ten novels, the bench tokenizer began " t", " a", "he", "in", " w": different text, same flavour.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Two details that matter<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <strong>Ties.</strong> Merges 2, 3 and 4 were all seen 8 times. Some rule must choose, or two people get two tokenizers. Ours takes the alphabetically first.
+        <strong>Word boundaries.</strong> We split into words first, so no merge can cross from one word to the next. Without that, "of the" would soon be a single piece. The GPT-2 paper introduced this step with a pattern that also separates letters, digits and punctuation, and the GPT line has used a version of it since, as Andrej Karpathy's minbpe notes describe.
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers encoding and decoding</span>
+      <h2>Replay the merges on anything</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">To encode, split into characters and apply the learned merges in the order they were learned. To decode, look up each piece and join. A word that was never in the text is no longer an error. It simply costs more.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Encoding the unseen word washing with the 30 learned merges. Start: space, w, a, s, h, i, n, g. The merge for space-w applies, then in, then ing, then ash. Result: space-w, ash, ing. Three tokens. Decoding joins them back into washing.">
+        <defs>
+          <filter id="b2bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b2bAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b2bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b2bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b2bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b2bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b2bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b2bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b2bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="60" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="122" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="184" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="246" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="308" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="370" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="432" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="494" y="50" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="60" y="118" width="116" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="184" y="118" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="246" y="118" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="308" y="118" width="54" height="32" rx="5" fill="#FFFFFF"/>
+          <rect x="370" y="118" width="178" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="60" y="186" width="116" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="184" y="186" width="178" height="32" rx="5" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="370" y="186" width="178" height="32" rx="5" fill="#C7BDFB" stroke="#725BE6"/>
+          <path d="M304 88 L304 112" marker-end="url(#b2bAr)"/>
+          <path d="M304 156 L304 180" marker-end="url(#b2bAr)"/>
+        </g>
+        <text class="b2bH" x="30" y="30">ENCODING A WORD THE TEXT DOES NOT HAVE</text>
+        <text class="b2bL" x="87" y="71" text-anchor="middle">␣</text>
+        <text class="b2bL" x="149" y="71" text-anchor="middle">w</text>
+        <text class="b2bL" x="211" y="71" text-anchor="middle">a</text>
+        <text class="b2bL" x="273" y="71" text-anchor="middle">s</text>
+        <text class="b2bL" x="335" y="71" text-anchor="middle">h</text>
+        <text class="b2bL" x="397" y="71" text-anchor="middle">i</text>
+        <text class="b2bL" x="459" y="71" text-anchor="middle">n</text>
+        <text class="b2bL" x="521" y="71" text-anchor="middle">g</text>
+        <text class="b2bL" x="118" y="139" text-anchor="middle">␣w</text>
+        <text class="b2bL" x="211" y="139" text-anchor="middle">a</text>
+        <text class="b2bL" x="273" y="139" text-anchor="middle">s</text>
+        <text class="b2bL" x="335" y="139" text-anchor="middle">h</text>
+        <text class="b2bL" x="459" y="139" text-anchor="middle">ing</text>
+        <text class="b2bL" x="118" y="207" text-anchor="middle">␣w</text>
+        <text class="b2bB" x="273" y="207" text-anchor="middle">ash</text>
+        <text class="b2bL" x="459" y="207" text-anchor="middle">ing</text>
+        <text class="b2bS" x="580" y="71">8 characters</text>
+        <text class="b2bS" x="580" y="139">merges 5, 7 and 10 apply</text>
+        <text class="b2bS" x="580" y="207">"ash" comes from "splashes", "whitewash"</text>
+        <text class="b2bA" x="580" y="225">3 tokens</text>
+        <text class="b2bN" x="30" y="256">Decoding needs no rules at all: look each piece up and join them. "␣w" + "ash" + "ing" gives "washing" back exactly.</text>
+        <text class="b2bN" x="30" y="276">Nothing is lost, so any text that uses the known characters can be encoded.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - training decides the merges once; encoding replays them in the same order for ever after</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Read the cost off the output<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>"with" is one token, because it was in the paragraph often enough. "washing" is three. "claim" is six: the space and five letters, since nothing in a story about a mole taught the tokenizer that c, l, a, i, m belong together. And "bandaid" is seven, although "b" after a space and "an" after a space were both learned. The "an" in the middle of a word is a different pair from the one that includes the space.</p>
+      </div>
+    </details>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>The help desk's text is full of "policy", "clause" and "accommodation". The bench tokenizer learned from novels and splits "temporary accommodation" into eight pieces. Every one of those pieces takes up a position, has to be guessed separately, and gives the model one more place to go wrong. A tokenizer trained on insurance letters would hand the same model an easier job.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers vocabulary size</span>
+      <h2>Longer table or longer line</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">Stop early and texts become long lines of tiny pieces. Go on for ever and the table fills up with rare words the model hardly practises. Real systems stop at a size chosen by experiment.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The trade-off in vocabulary size. A small list, a few dozen characters: short table, long sequences. A large list, 50,257 pieces in GPT-2: long table, short sequences. The bench model sits at 2,048. Attention cost grows with the square of sequence length; table size grows with the list.">
+        <defs>
+          <filter id="b2cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b2cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b2cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .b2cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b2cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .b2cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b2cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b2cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M90 220 L830 220" marker-end="url(#b2cAr)"/>
+          <path d="M90 220 L90 50" marker-end="url(#b2cAr)"/>
+          <path d="M110 66 C200 160 420 200 800 208" stroke="#725BE6" stroke-width="3"/>
+          <path d="M110 210 C420 200 640 160 800 70" stroke="#5E1139" stroke-width="3"/>
+          <circle cx="346" cy="169" r="7" fill="#F7A8C4" stroke="#5E1139"/>
+          <circle cx="700" cy="205" r="7" fill="#C7BDFB" stroke="#725BE6"/>
+        </g>
+        <text class="b2cA" x="126" y="70">tokens per sentence</text>
+        <text class="b2cB" x="690" y="76" text-anchor="end">rows in the table</text>
+        <text class="b2cL" x="360" y="150">bench model: 2,048</text>
+        <text class="b2cL" x="700" y="190" text-anchor="middle">GPT-2: 50,257</text>
+        <text class="b2cS" x="100" y="240">single characters: 48 here</text>
+        <text class="b2cS" x="830" y="240" text-anchor="end">more pieces in the list →</text>
+        <text class="b2cN" x="30" y="268">A sketch, no scale. Shorter lines mean more meaning per position and less to look back over; longer tables</text>
+        <text class="b2cN" x="30" y="286">mean more numbers to train, and rare rows that hardly ever get practice.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - every tokenizer is a choice between a longer table and a longer line</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>Numbers to hold on to<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The bench: 48 characters plus 2,000 merges, 2,048 rows. GPT-2: 50,257, which is 256 bytes, 50,000 merges and one marker for the end of a document. Two studies from 2023 measured what a fixed list does to other languages, with differences up to 15 times in some cases; Foundations session 2 has the details.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why start from bytes<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>A list of characters must decide what to do with a character it has never met. Bytes avoid the question: every text on a computer is a sequence of 256 possible bytes, so nothing is ever unknown. The price shows in step 6. The Chinese sentence there has 8 characters and 24 bytes, so before any merges it is 24 pieces, against 23 for the English sentence with the same meaning. How far each comes down depends on which merges were learned.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Thirty merges on one paragraph</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">Do the first merge by eye before you run step 2: hunt for the pair you think is most frequent. Boxes run the ones above them first, so an edit to the text in step 1 flows through.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The build: split into characters, count pairs, fuse the winner and repeat, encode new words by replaying the merges, then compare with the bench tokenizer.">
+        <defs>
+          <filter id="b2dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="b2dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .b2dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .b2dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .b2dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .b2dS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#b2dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 103 90)" stroke="#725BE6"/>
+          <rect x="198" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(-0.8 271 90)" stroke="#725BE6"/>
+          <rect x="366" y="50" width="146" height="80" rx="8" fill="#F4F2FF" transform="rotate(0.8 439 90)" stroke="#725BE6"/>
+          <rect x="534" y="50" width="146" height="80" rx="8" fill="#FFFFFF" transform="rotate(-0.8 607 90)" stroke="#725BE6"/>
+          <rect x="702" y="50" width="146" height="80" rx="8" fill="#F7A8C4" transform="rotate(0.8 775 90)" stroke="#5E1139"/>
+          <path d="M178 90 L194 90" marker-end="url(#b2dAr)"/>
+          <path d="M346 90 L362 90" marker-end="url(#b2dAr)"/>
+          <path d="M514 90 L530 90" marker-end="url(#b2dAr)"/>
+          <path d="M682 90 L698 90" marker-end="url(#b2dAr)"/>
+        </g>
+        <text class="b2dH" x="30" y="30">THE BUILD, STEP BY STEP</text>
+        <text class="b2dH" x="44" y="82">1 split</text>
+        <text class="b2dH" x="212" y="82">2 count pairs</text>
+        <text class="b2dH" x="380" y="82">3 fuse, repeat</text>
+        <text class="b2dH" x="548" y="82">4 encode</text>
+        <text class="b2dB" x="716" y="82">5 compare</text>
+        <text class="b2dS" x="44" y="104">326 characters</text>
+        <text class="b2dS" x="212" y="104">␣a wins, 14 times</text>
+        <text class="b2dS" x="380" y="104">30 merges</text>
+        <text class="b2dS" x="548" y="104">replay in order</text>
+        <text class="b2dB" x="716" y="104">2,000 merges</text>
+        <text class="b2dN" x="30" y="176">Real tokenizers run on bytes, so that no character is ever unknown. Ours runs on characters, which is easier to read.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - steps 2 and 3 are the whole training algorithm</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Split.</strong> 71 chunks, 326 single characters, spaces included.</p>
+        <div class="hlw-run" data-title="Step 1 · start from single characters"><script type="text/plain">
+const text = "the mole had been working very hard all the morning, spring-cleaning his little home. first with brooms, then with dusters; then on ladders and steps and chairs, with a brush and a pail of whitewash; till he had dust in his throat and eyes, and splashes of whitewash all over his black fur, and an aching back and weary arms.";
+let pieces = (" " + text).match(/ ?[a-z]+|[^ a-z]/g).map(w => w.split(""));
+const size = () => pieces.reduce((n, w) => n + w.length, 0);
+print("chunks:", pieces.length, " pieces:", size(), " different characters:", new Set(pieces.flat()).size);
+print(pieces.slice(0, 4).map(w => w.join("|")).join("   "));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Count the pairs.</strong> A plus sign separates the two halves in the printout.</p>
+        <div class="hlw-run" data-title="Step 2 · count neighbouring pairs"><script type="text/plain">
+function pairs(ps) {
+  const c = {};
+  for (const w of ps) for (let i = 0; i + 1 < w.length; i++) { const k = w[i] + "+" + w[i + 1]; c[k] = (c[k] || 0) + 1; }
+  return Object.entries(c).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));   // ties: alphabetical
+}
+pairs(pieces).slice(0, 6).forEach(([p, n]) => print(JSON.stringify(p), n));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Fuse and repeat.</strong> Before running, predict merge 2.</p>
+        <div class="hlw-run" data-title="Step 3 · fuse the winner, and repeat"><script type="text/plain">
+function fuse(w, a, b) {
+  const out = [];
+  for (let i = 0; i < w.length; i++) {
+    if (w[i] === a && w[i + 1] === b) { out.push(a + b); i++; } else out.push(w[i]);
+  }
+  return out;
+}
+const merges = [];
+for (let step = 1; step <= 30; step++) {
+  const [best, n] = pairs(pieces)[0], [a, b] = best.split("+");
+  merges.push([a, b]); pieces = pieces.map(w => fuse(w, a, b));
+  if (step <= 12 || step === 30) print("merge", String(step).padStart(2), JSON.stringify(a + b).padEnd(9), "seen", n, "times, pieces left", size());
+}
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Encode unseen words.</strong> Predict the count for "claim" first.</p>
+        <div class="hlw-run" data-title="Step 4 · encode words the text never contained"><script type="text/plain">
+function encode(word) { let w = (" " + word).split(""); for (const [a, b] of merges) w = fuse(w, a, b); return w; }
+for (const w of ["with", "then", "washing", "claim", "bandaid"]) print(w.padEnd(9), encode(w).join("|"), " ", encode(w).length, "tokens");
+print("decode:", encode("washing").join("").trim());
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Compare with the bench tokenizer.</strong> Same algorithm, ten novels, 2,000 merges. Try your own words.</p>
+        <div class="hlw-run" data-title="Step 5 · the bench tokenizer, 2,000 merges later"><script type="text/plain">
+for (const t of ["the morning was cold", "temporary accommodation", "clause 14.3", "reimbursement", "for i in range(10): print(i)"]) {
+  const ids = HLW.encode(t);
+  print(t.padEnd(29), ids.map(i => HLW.vocab[i]).join("|"), " ", ids.length, "tokens");
+}
+print("merges:", HLW.merges.length, " first five:", HLW.merges.slice(0, 5).map(m => JSON.stringify(m.join(""))).join(" "));
+</script></div>
+      </div>
+      <div class="step">
+        <p><strong>Count bytes.</strong> The second line is the same sentence in Chinese.</p>
+        <div class="hlw-run" data-title="Step 6 · why other scripts start further back"><script type="text/plain">
+for (const t of ["your policy covers this", "您的保单涵盖此项"])   // the same sentence in Chinese
+  print(t, " characters", [...t].length, " bytes", new TextEncoder().encode(t).length);
+</script></div>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <p><strong>Swap the paragraph.</strong> Paste 300 characters from your own field into step 1, lower case. Your twelfth merge says more about your field than most word clouds do.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 3</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Train on a paragraph from your work</strong> and list the first twelve merges. Which one surprised you?</li>
+      <li><strong>Work out by hand</strong> why "then" becomes " the" plus "n" and not " th" plus "en".</li>
+      <li><strong>Reverse two merges</strong> in the list before encoding and find a word whose split changes.</li>
+      <li><strong>Give each of your first five merges two numbers</strong> between -2 and 2, any numbers. Session 3 turns lists like that into meaning.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Builder session 2 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · Why does the first merge so often involve a space?</p>
+      <button class="qopt" type="button">A · Spaces are cheaper to store</button>
+      <button class="qopt" type="button">B · Each word carries its leading space, and a few letters start a great many words</button>
+      <button class="qopt" type="button">C · The algorithm is told to begin with spaces</button>
+      <button class="qopt" type="button">D · Spaces are removed first</button>
+      <p class="qwhy">The pair counts include the space in front of each word. In this paragraph space plus "a" appears 14 times.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · How do you encode a new word?</p>
+      <button class="qopt" type="button">A · Search for it in the training text</button>
+      <button class="qopt" type="button">B · Pick the longest piece that fits, every time</button>
+      <button class="qopt" type="button">C · Train a few more merges</button>
+      <button class="qopt" type="button">D · Split it into characters and replay the learned merges in order</button>
+      <p class="qwhy">Encoding never learns. It replays the ordered list, which is why everyone with the same list gets the same split.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · What does a larger vocabulary cost?</p>
+      <button class="qopt" type="button">A · A longer table to train, with rare rows that get little practice</button>
+      <button class="qopt" type="button">B · Longer sequences</button>
+      <button class="qopt" type="button">C · Nothing</button>
+      <button class="qopt" type="button">D · The ability to decode</button>
+      <p class="qwhy">It is a trade: fewer tokens per sentence against more rows. GPT-2 stopped at 50,257.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Byte pair encoding for subword units</span><span class="note">Sennrich, Haddow and Birch, 2015, abstract read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Bytes, splitting by pattern, the GPT line</span><span class="note">Andrej Karpathy, minbpe notes and the "Let's build the GPT Tokenizer" lecture listing, read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Every merge and split</span><span class="note">Computed by the code on this page; the bench merges come from ten Project Gutenberg novels</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">GPT-2's 50,257</span><span class="note">OpenAI's published configuration; 256 + 50,000 + 1</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The help desk example</span><span class="note">Constructed for teaching</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Other tokenizer families, such as WordPiece and Unigram</span><span class="note">Not covered</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Builder session 2 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>Train</b><span>Count neighbours, fuse the winner, repeat.</span></div>
+      <div class="cheat-item"><b>The product</b><span>An ordered list of merges. Nothing else.</span></div>
+      <div class="cheat-item"><b>Encode</b><span>Characters, then replay the list in order.</span></div>
+      <div class="cheat-item"><b>Decode</b><span>Look up and join. Nothing is lost.</span></div>
+      <div class="cheat-item"><b>Ties</b><span>Fix a rule, or two people get two tokenizers.</span></div>
+      <div class="cheat-item"><b>Size</b><span>Bench 2,048. GPT-2 50,257. Longer table, shorter line.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>Tokens are now numbers, but the numbers mean nothing: token 511 is not twice anything. Session 3 swaps each one for a short list of numbers that does carry something, and shows how the same table is used to read a token in and to score the next one out.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Builder session 2 of 8 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="b1-the-counting-model.html">← Prev: The counting model</a> &nbsp;·&nbsp; <a href="b3-vectors-in-scores-out.html">Next: Vectors in, scores out →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/hlw-weights.js?v=1"></script>
+<script src="../assets/hlw-live.js?v=1"></script>
+<script src="../assets/hlw-run.js?v=1"></script>
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>

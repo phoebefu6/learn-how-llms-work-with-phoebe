@@ -1,0 +1,49 @@
+== Step 1 · count which word follows which
+words: 20  pairs: 19
+the      {"claim":2,"policy":1,"clause":1}
+claim    {"is":2}
+is       {"open":2,"closed":1,"new":1}
+open     {".":2}
+.        {"the":3}
+closed   {".":1}
+policy   {"is":1}
+clause   {"is":1}
+new      {".":1}
+
+== Step 2 · turn counts into probabilities
+after 'the': {"claim":0.5,"policy":0.25,"clause":0.25}
+after 'is':  {"open":0.5,"closed":0.25,"new":0.25}
+
+== Step 3 · score a sentence with cross-entropy
+  the -> claim       p 0.50  loss 0.693
+  claim -> is        p 1.00  loss 0.000
+  is -> open         p 0.50  loss 0.693
+  open -> .          p 1.00  loss 0.000
+average loss 0.347
+  the -> clause      p 0.25  loss 1.386
+  clause -> is       p 1.00  loss 0.000
+  is -> closed       p 0.25  loss 1.386
+  closed -> .        p 1.00  loss 0.000
+average loss 0.693
+  the -> policy      p 0.25  loss 1.386
+  policy -> is       p 1.00  loss 0.000
+  is -> paid         p 0.00  loss Infinity
+  paid -> .          p 0.00  loss Infinity
+average loss Infinity
+
+== Step 4 · bend the odds with temperature
+T = 0.2  claim 0.941   policy 0.029   clause 0.029
+T = 0.5  claim 0.667   policy 0.167   clause 0.167
+T = 1    claim 0.500   policy 0.250   clause 0.250
+T = 2    claim 0.414   policy 0.293   clause 0.293
+
+== Step 5 · let the table write
+ 246 the claim is open . 
+ 133 the claim is new .    <- never in the text
+ 130 the policy is open . 
+ 120 the clause is open .    <- never in the text
+ 115 the claim is closed . 
+  73 the policy is closed .    <- never in the text
+  68 the policy is new .    <- never in the text
+  59 the clause is new . 
+  56 the clause is closed .    <- never in the text

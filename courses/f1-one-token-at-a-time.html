@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- social:start -->
+<meta name="description" content="Foundations session 1 of 6. What a language model does on every step: predict, pick, append, repeat. Real odds from a small model, what temperature changes, and why the loop can never come back empty.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Learn with Phoebe">
+<meta property="og:title" content="One token at a time - learn how llms work with phoebe">
+<meta property="og:description" content="Foundations session 1 of 6. What a language model does on every step: predict, pick, append, repeat. Real odds from a small model, what temperature changes, and why the loop can never come back empty.">
+<meta property="og:url" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/courses/f1-one-token-at-a-time.html">
+<meta property="og:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="One token at a time - learn how llms work with phoebe">
+<meta name="twitter:description" content="Foundations session 1 of 6. What a language model does on every step: predict, pick, append, repeat. Real odds from a small model, what temperature changes, and why the loop can never come back empty.">
+<meta name="twitter:image" content="https://phoebefu6.github.io/learn-how-llms-work-with-phoebe/assets/og-cover.png">
+<!-- social:end -->
+<title>Foundations session 1 · One token at a time - learn how llms work with phoebe</title>
+<link rel="stylesheet" href="../assets/style.css?v=3">
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="crumb"><a href="../index.html">learn-how-llms-work-with-phoebe</a> / Foundations session 1 of 6</span>
+    <button class="btn" id="toggle-all" type="button">Expand all</button>
+    <button class="btn primary" id="zoom-toggle" type="button">Projector zoom: off</button>
+  </div>
+</div>
+
+<header class="masthead">
+  <div class="wrap">
+    <div class="eyebrow">How LLMs Work with Phoebe · Foundations track · Session 1 of 6</div>
+    <h1>One <span class="accent">token</span> at a time</h1>
+    <p class="sub">An assistant that writes a page of confident prose is doing one small thing over and over: guessing the next piece of text, picking one, adding it, and guessing again. Tonight we take that loop apart. Once you have seen it turn, two things about these tools stop being mysterious: why they always have an answer, and why sounding sure costs them nothing.</p>
+    <div class="chip-row">
+      <span class="chip level">🟢 Start here</span>
+      <span class="chip audience">Everyone who uses an assistant at work</span>
+      <span class="chip audience">No code</span>
+      <span class="chip time">45 min</span>
+    </div>
+    <div class="agenda">
+      <span class="a1" style="flex:1">0-3 · Welcome</span>
+      <span class="a2" style="flex:4">3-18 · The loop, the pick, the gap</span>
+      <span class="a3" style="flex:5">18-40 · Build-along: be the model</span>
+      <span class="a4" style="flex:1">40-45 · Q&amp;A</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section" id="intro">
+    <div class="section-kicker">
+      <span class="klabel">Part 0</span>
+      <h2>Where we start</h2>
+    </div>
+    <p class="lede">Inkwell is a constructed insurance help desk. Its assistant told a customer that clause 14.3 covers temporary accommodation. The policy ends at clause 12. Nobody typed that sentence, nobody approved it, and it was not copied from anywhere. The six Foundations sessions trace that one answer back through the machine, part by part: the loop tonight, then the pieces of text, the positions, the looking back, the stack, and in session 6 the whole story. The eight Builder sessions build the same machine by hand.</p>
+
+    <div class="legend">
+      <span class="pill">🎫 Clear all three quiz questions to stamp your passport</span>
+      <span class="pill">Live = presented in the 45 minutes</span>
+      <span class="pill">Self-study = the full depth, after class</span>
+      <span class="pill">★ Build-along = you make the artifact</span>
+    </div>
+
+    <div class="callout win">
+      <p><strong>★ What you walk out with tonight.</strong> One sentence you can say to anyone who asks what the assistant is doing: "it guesses the next piece of text, adds it, and guesses again; nothing in that loop checks a fact." Plus a one-page record of a sentence your own table wrote that way.</p>
+    </div>
+  </section>
+
+  <section class="section" id="part-1">
+    <div class="section-kicker">
+      <span class="klabel">Part 1 · covers the loop</span>
+      <h2>Predict, pick, append, repeat</h2>
+      <span class="tag concept">6 min live</span>
+    </div>
+    <p class="lede">A language model is a function with one job. Give it some text and it returns a share of the odds for every piece of text it knows, as the next piece. A small program around it picks one, adds it to the end, and hands the longer text back. The 2017 paper that introduced the transformer calls this auto-regressive: each step takes the earlier outputs as extra input.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The autoregressive loop, with real odds from the small model on the bench. The text so far, said mr. micawber, i am, goes into the model. Out come odds for the next piece: sure 12.7 percent, afraid 7.9, glad 7.6, not 6.3, sorry 3.3, and about two thousand others. One is picked, sure. It is appended to the text, and the longer text goes round again.">
+        <defs>
+          <filter id="f1aSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f1aAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f1aA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f1aB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f1aH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f1aL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f1aN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f1aS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+          .f1aW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+        </style>
+        <g filter="url(#f1aSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="250" height="56" rx="7" fill="#F4F2FF" transform="rotate(-0.5 155 78)"/>
+          <rect x="330" y="40" width="150" height="76" rx="8" fill="#725BE6" transform="rotate(0.5 405 78)" stroke="#35277F"/>
+          <rect x="540" y="40" width="310" height="180" rx="10" fill="#FFFFFF" transform="rotate(-0.3 695 130)"/>
+          <rect x="640" y="58" width="127" height="18" rx="3" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="640" y="88" width="79" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="640" y="118" width="76" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="640" y="148" width="63" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="640" y="178" width="33" height="18" rx="3" fill="#C7BDFB" stroke="#725BE6"/>
+          <path d="M284 78 L324 78" marker-end="url(#f1aAr)"/>
+          <path d="M484 78 L534 78" marker-end="url(#f1aAr)"/>
+          <rect x="330" y="236" width="150" height="44" rx="7" fill="#F7A8C4" transform="rotate(-1 405 258)" stroke="#5E1139"/>
+          <rect x="30" y="236" width="250" height="44" rx="7" fill="#F4F2FF" transform="rotate(0.5 155 258)"/>
+          <path d="M700 224 L700 258 L488 258" marker-end="url(#f1aAr)"/>
+          <path d="M326 258 L288 258" marker-end="url(#f1aAr)"/>
+          <path d="M155 232 L155 114" marker-end="url(#f1aAr)"/>
+        </g>
+        <text class="f1aH" x="30" y="30">1 · THE TEXT SO FAR</text>
+        <text class="f1aL" x="44" y="83">said mr. micawber, i am</text>
+        <text class="f1aH" x="330" y="30">2 · THE MODEL</text>
+        <text class="f1aW" x="346" y="74">the same fixed</text>
+        <text class="f1aW" x="346" y="92">numbers each turn</text>
+        <text class="f1aH" x="540" y="30">3 · ODDS FOR THE NEXT PIECE</text>
+        <text class="f1aL" x="630" y="72" text-anchor="end">sure</text>
+        <text class="f1aL" x="630" y="102" text-anchor="end">afraid</text>
+        <text class="f1aL" x="630" y="132" text-anchor="end">glad</text>
+        <text class="f1aL" x="630" y="162" text-anchor="end">not</text>
+        <text class="f1aL" x="630" y="192" text-anchor="end">sorry</text>
+        <text class="f1aB" x="775" y="72">12.7%</text>
+        <text class="f1aS" x="727" y="102">7.9%</text>
+        <text class="f1aS" x="724" y="132">7.6%</text>
+        <text class="f1aS" x="711" y="162">6.3%</text>
+        <text class="f1aS" x="681" y="192">3.3%</text>
+        <text class="f1aS" x="556" y="212">plus about 2,000 others, each with a small share</text>
+        <text class="f1aB" x="346" y="263">4 · pick one: sure</text>
+        <text class="f1aL" x="44" y="263">said mr. micawber, i am sure</text>
+        <text class="f1aA" x="168" y="176">5 · append, go again</text>
+        <text class="f1aN" x="30" y="312">Real odds from the 234,752-number model on the bench, which learned from ten old novels. It has read a lot of Micawber.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - one turn of the loop: the only thing carried to the next turn is the longer text</figcaption>
+    </figure>
+
+    <details class="card" open>
+      <summary><span class="mode live">Live</span>What goes round, and what does not<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>The loop carries one thing from turn to turn: the text. The model's own numbers stay exactly as they were. It does not keep a note saying "I have decided the answer is yes"; if the answer is yes, that has to be readable in the words so far.</p>
+        <p>This is why a reply that starts badly often continues badly. After "Yes, clause 14.3 covers" the text so far contains a clause 14.3, and the likeliest next pieces are ones that fit a sentence with a clause 14.3 in it.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Does it plan ahead?<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>One piece at a time describes how text comes out. It does not prove that nothing further ahead is represented inside. In 2025 Anthropic researchers traced a small part of what happens in one of their models while it wrote rhyming couplets, and reported that candidate rhyme words were active before the line leading to them was written.</p>
+        <p>Both statements hold together: the output is chosen one piece at a time, and the numbers behind that choice can already lean towards a destination. The authors describe their method as showing part of the picture, on selected examples. Neither reading adds a step where a fact gets checked.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-2">
+    <div class="section-kicker">
+      <span class="klabel">Part 2 · covers the pick and temperature</span>
+      <h2>Odds, then a choice</h2>
+      <span class="tag concept">5 min live</span>
+    </div>
+    <p class="lede">The model's part ends with a list of odds. Something else has to choose. Always taking the favourite gives the same text every time; drawing in proportion to the odds gives variety. Temperature is the dial between them.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The same three odds at three temperatures. At temperature 0.2, claim takes 94.1 percent and policy and clause 2.9 each. At 1, claim 50, policy 25, clause 25. At 2, claim 41.4, policy and clause 29.3 each.">
+        <defs>
+          <filter id="f1bSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="24" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+        </defs>
+        <style>
+          .f1bA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f1bB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f1bH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f1bL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f1bN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f1bS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f1bSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="50" width="250" height="190" rx="10" fill="#FFFFFF" transform="rotate(-0.4 155 145)"/>
+          <rect x="315" y="50" width="250" height="190" rx="10" fill="#F4F2FF" transform="rotate(0.3 440 145)" stroke="#725BE6"/>
+          <rect x="600" y="50" width="250" height="190" rx="10" fill="#FFFFFF" transform="rotate(-0.3 725 145)"/>
+          <rect x="120" y="84" width="132" height="24" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="120" y="128" width="4" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="120" y="172" width="4" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="405" y="84" width="70" height="24" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="405" y="128" width="35" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="405" y="172" width="35" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="690" y="84" width="58" height="24" rx="4" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="690" y="128" width="41" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+          <rect x="690" y="172" width="41" height="24" rx="4" fill="#C7BDFB" stroke="#725BE6"/>
+        </g>
+        <text class="f1bH" x="30" y="30">THE SAME ODDS, THREE SETTINGS OF ONE DIAL</text>
+        <text class="f1bA" x="50" y="70">TEMPERATURE 0.2 · sharper</text>
+        <text class="f1bA" x="335" y="70">TEMPERATURE 1 · as learned</text>
+        <text class="f1bA" x="620" y="70">TEMPERATURE 2 · flatter</text>
+        <text class="f1bL" x="112" y="101" text-anchor="end">claim</text>
+        <text class="f1bL" x="112" y="145" text-anchor="end">policy</text>
+        <text class="f1bL" x="112" y="189" text-anchor="end">clause</text>
+        <text class="f1bL" x="397" y="101" text-anchor="end">claim</text>
+        <text class="f1bL" x="397" y="145" text-anchor="end">policy</text>
+        <text class="f1bL" x="397" y="189" text-anchor="end">clause</text>
+        <text class="f1bL" x="682" y="101" text-anchor="end">claim</text>
+        <text class="f1bL" x="682" y="145" text-anchor="end">policy</text>
+        <text class="f1bL" x="682" y="189" text-anchor="end">clause</text>
+        <text class="f1bB" x="484" y="101">50.0%</text>
+        <text class="f1bB" x="756" y="101">41.4%</text>
+        <text class="f1bB" x="140" y="101">94.1%</text>
+        <text class="f1bS" x="132" y="145">2.9%</text>
+        <text class="f1bS" x="132" y="189">2.9%</text>
+        <text class="f1bS" x="448" y="145">25.0%</text>
+        <text class="f1bS" x="448" y="189">25.0%</text>
+        <text class="f1bS" x="739" y="145">29.3%</text>
+        <text class="f1bS" x="739" y="189">29.3%</text>
+        <text class="f1bN" x="30" y="272">What comes after "the" in a 20-word constructed text. Builder session 1 computes these by hand; the arithmetic is the same at any size.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - temperature never adds knowledge; it only sharpens or flattens odds the model already had</figcaption>
+    </figure>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>What the dial does, and what it cannot do<span class="mini">3 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Low temperature sharpens the odds: a favourite at 50 percent becomes a favourite at 94. High temperature flattens them, so outsiders get picked more often. The order never changes and nothing new is learned.</p>
+        <p>So "set the temperature to zero to stop it making things up" is half right at best. It makes the choice repeatable. If the favourite next piece is wrong, it will now be wrong every time. Prompting technique is its own subject, covered in <a href="https://phoebefu6.github.io/learn-prompt-engineering-with-phoebe/">the prompt engineering course</a>.</p>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary><span class="mode self">Self-study</span>Why the same question gets two answers<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Two runs of one question share every number until the first pick. If the draw lands differently at the third piece, the text so far now differs, so the odds for the fourth piece differ too, and the two replies drift apart. One early pick can decide whether the reply says yes or no.</p>
+        <p>A practical test follows from this: ask an important question three times. If the answer changes, you have learned that the odds were split. If it does not change, you have learned only that the odds were lopsided, not that they were right.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="part-3">
+    <div class="section-kicker">
+      <span class="klabel">Part 3 · covers what the loop leaves out</span>
+      <h2>The loop has no empty result</h2>
+      <span class="tag concept">4 min live</span>
+    </div>
+    <p class="lede">Search for a clause that is not there and the search says so. Ask the loop, and there is always a likeliest next piece. That single difference explains more surprises than any other fact about these tools.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Two machines side by side. Left, a lookup: a question goes to an index, the index points at a stored page, and the page comes back with its address, or nothing comes back. Right, a language model: a question goes in, and pieces come out one at a time, each chosen by odds; the reply, clause 14.3 covers this, has no address, and nothing in the loop can return empty.">
+        <defs>
+          <filter id="f1cSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <pattern id="f1cHc" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(-38)"><line x1="0" y1="0" x2="0" y2="7" stroke="#725BE6" stroke-width="1" opacity=".5"/></pattern>
+          <marker id="f1cAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f1cA { font: 700 11px Inter, sans-serif; fill: #35277F; }
+          .f1cB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f1cH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f1cL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f1cN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+          .f1cS { font: 400 11px Inter, sans-serif; fill: #5A5478; }
+          .f1cW { font: 800 12px Inter, sans-serif; fill: #FFFFFF; }
+        </style>
+        <g filter="url(#f1cSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="30" y="40" width="390" height="230" rx="12" fill="#FFFFFF" transform="rotate(-0.2 225 155)"/>
+          <rect x="460" y="40" width="390" height="230" rx="12" fill="#F4F2FF" transform="rotate(0.2 655 155)" stroke="#725BE6"/>
+          <rect x="50" y="80" width="110" height="40" rx="7" fill="#FFFFFF" transform="rotate(1 105 100)"/>
+          <rect x="200" y="80" width="80" height="40" rx="7" fill="url(#f1cHc)" transform="rotate(-1 240 100)"/>
+          <rect x="316" y="80" width="84" height="40" rx="7" fill="#FFFFFF" transform="rotate(1 358 100)"/>
+          <path d="M164 100 L194 100" marker-end="url(#f1cAr)"/>
+          <path d="M284 100 L310 100" marker-end="url(#f1cAr)"/>
+          <rect x="200" y="160" width="200" height="36" rx="7" fill="#FFFFFF" transform="rotate(0.5 300 178)" stroke="#CBC6E0" stroke-dasharray="5 4"/>
+          <path d="M240 124 L240 154" marker-end="url(#f1cAr)" stroke-dasharray="5 4"/>
+          <rect x="480" y="80" width="110" height="40" rx="7" fill="#FFFFFF" transform="rotate(-1 535 100)"/>
+          <rect x="630" y="80" width="80" height="40" rx="7" fill="#725BE6" transform="rotate(1 670 100)" stroke="#35277F"/>
+          <path d="M594 100 L624 100" marker-end="url(#f1cAr)"/>
+          <path d="M670 124 L670 150" marker-end="url(#f1cAr)"/>
+          <rect x="480" y="156" width="62" height="32" rx="6" fill="#FFFFFF"/>
+          <rect x="548" y="156" width="66" height="32" rx="6" fill="#F7A8C4" stroke="#5E1139"/>
+          <rect x="620" y="156" width="68" height="32" rx="6" fill="#FFFFFF"/>
+          <rect x="694" y="156" width="50" height="32" rx="6" fill="#FFFFFF"/>
+          <rect x="750" y="156" width="80" height="32" rx="6" fill="#FFFFFF"/>
+          <path d="M714 90 C760 70 760 130 716 112" marker-end="url(#f1cAr)" stroke="#725BE6"/>
+        </g>
+        <text class="f1cH" x="48" y="62">A LOOKUP</text>
+        <text class="f1cH" x="478" y="62">THE LOOP</text>
+        <text class="f1cL" x="62" y="105">question</text>
+        <rect x="212" y="88" width="56" height="24" rx="4" fill="#FFFFFF"/>
+        <text class="f1cL" x="222" y="105">index</text>
+        <text class="f1cL" x="326" y="105">page 12</text>
+        <text class="f1cS" x="212" y="182">or: nothing found</text>
+        <text class="f1cS" x="48" y="226">The answer existed before you asked,</text>
+        <text class="f1cS" x="48" y="244">and it comes with an address.</text>
+        <text class="f1cL" x="492" y="105">question</text>
+        <text class="f1cW" x="644" y="105">model</text>
+        <text class="f1cA" x="768" y="105">again</text>
+        <text class="f1cL" x="511" y="177" text-anchor="middle">clause</text>
+        <text class="f1cB" x="581" y="177" text-anchor="middle">14.3</text>
+        <text class="f1cL" x="654" y="177" text-anchor="middle">covers</text>
+        <text class="f1cL" x="719" y="177" text-anchor="middle">this</text>
+        <text class="f1cL" x="790" y="177" text-anchor="middle">.</text>
+        <text class="f1cS" x="478" y="226">The answer is made as it is typed. It has no address,</text>
+        <text class="f1cS" x="478" y="244">and there is always a next piece.</text>
+        <text class="f1cN" x="30" y="300">Constructed Inkwell example: the customer's policy ends at clause 12. Pink marks the piece that made the sentence wrong.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - a lookup can come back empty; the loop always has a next piece to offer</figcaption>
+    </figure>
+
+    <div class="callout example">
+      <span class="ex-pill">Constructed Inkwell example</span>
+      <p>The Inkwell customer asks whether a hotel is covered while the kitchen is repaired. In thousands of insurance texts, a question like that is followed by a sentence with a clause number in it. So the reply has the shape of a true answer: polite opening, clause, number, yes. The shape was learned. The number 14.3 was a pick.</p>
+    </div>
+
+    <details class="card">
+      <summary><span class="mode live">Live</span>Then why is it right so often?<span class="mini">2 min</span><span class="caret">▶</span></summary>
+      <div class="body">
+        <p>Because a great deal of true text was in what it learned from, and the likeliest continuation of a well-documented question is usually the documented answer. "The capital of France is" has one overwhelming continuation. Clause numbers in one customer's policy do not.</p>
+        <p>Many products also add a lookup: they search first and paste what they find into the text the model reads. The loop is unchanged; the text it continues is better. That design is the subject of <a href="https://phoebefu6.github.io/learn-rag-with-phoebe/">the RAG course</a>.</p>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="demo-1">
+    <div class="section-kicker">
+      <span class="klabel">Build-along</span>
+      <h2>Be the model, one word each</h2>
+      <span class="tag demo">★ 22 min · everyone builds</span>
+    </div>
+    <p class="lede">No screens. Four or five people at a table, one sheet of paper, one rule: you may see only the words already written, and you may add only one. Then read what you wrote as if it were an answer to a customer.</p>
+
+    <figure class="zoomable">
+      <svg viewBox="0 0 880 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The paper version of the loop. Four people in a row; each sees only the text so far and adds one word. The sentence grows: your claim, your claim was, your claim was approved, your claim was approved on, your claim was approved on Monday. Nobody checked a claim file.">
+        <defs>
+          <filter id="f1dSk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="38" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+          <marker id="f1dAr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 L9 5 L1 9" fill="none" stroke="#221B45" stroke-width="1.6" stroke-linecap="round"/></marker>
+        </defs>
+        <style>
+          .f1dB { font: 800 11px Inter, sans-serif; fill: #5E1139; }
+          .f1dH { font: 800 12px Inter, sans-serif; fill: #221B45; }
+          .f1dL { font: 600 12px Inter, sans-serif; fill: #221B45; }
+          .f1dN { font: 400 12px Inter, sans-serif; fill: #5A5478; }
+        </style>
+        <g filter="url(#f1dSk)" fill="none" stroke="#221B45" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="80" cy="74" r="24" fill="#F4F2FF"/>
+          <circle cx="260" cy="74" r="24" fill="#F4F2FF"/>
+          <circle cx="440" cy="74" r="24" fill="#F4F2FF"/>
+          <circle cx="620" cy="74" r="24" fill="#F4F2FF"/>
+          <circle cx="800" cy="74" r="24" fill="#F7A8C4" stroke="#5E1139"/>
+          <path d="M108 74 L230 74" marker-end="url(#f1dAr)"/>
+          <path d="M288 74 L410 74" marker-end="url(#f1dAr)"/>
+          <path d="M468 74 L590 74" marker-end="url(#f1dAr)"/>
+          <path d="M648 74 L770 74" marker-end="url(#f1dAr)"/>
+          <rect x="20" y="130" width="150" height="36" rx="6" fill="#FFFFFF" transform="rotate(0.6 95 148)"/>
+          <rect x="192" y="130" width="150" height="36" rx="6" fill="#FFFFFF" transform="rotate(-0.6 267 148)"/>
+          <rect x="364" y="130" width="150" height="36" rx="6" fill="#FFFFFF" transform="rotate(0.6 439 148)"/>
+          <rect x="536" y="130" width="150" height="36" rx="6" fill="#FFFFFF" transform="rotate(-0.6 611 148)"/>
+          <rect x="708" y="130" width="150" height="36" rx="6" fill="#FEF0F5" transform="rotate(0.6 783 148)" stroke="#5E1139"/>
+        </g>
+        <text class="f1dH" x="30" y="30">ONE WORD EACH, NO TALKING</text>
+        <text class="f1dL" x="80" y="79" text-anchor="middle">1</text>
+        <text class="f1dL" x="260" y="79" text-anchor="middle">2</text>
+        <text class="f1dL" x="440" y="79" text-anchor="middle">3</text>
+        <text class="f1dL" x="620" y="79" text-anchor="middle">4</text>
+        <text class="f1dL" x="800" y="79" text-anchor="middle">5</text>
+        <text class="f1dL" x="95" y="153" text-anchor="middle">your claim</text>
+        <text class="f1dL" x="267" y="153" text-anchor="middle">was</text>
+        <text class="f1dL" x="439" y="153" text-anchor="middle">approved</text>
+        <text class="f1dL" x="611" y="153" text-anchor="middle">on</text>
+        <text class="f1dB" x="783" y="153" text-anchor="middle">Monday</text>
+        <text class="f1dN" x="30" y="212">Every word is a fair next word. The finished sentence is a statement about a real claim that no one looked up.</text>
+      </svg>
+      <figcaption>🔍 Click to zoom - five sensible choices in a row, and nobody opened the file</figcaption>
+    </figure>
+
+    <div class="steps">
+      <div class="step">
+        <p><strong>Write the opening on paper.</strong> Use a question your team really gets, then the first two words of a reply.</p>
+        <div class="prompt-box good"><span class="label">★ The opening</span>Customer: Has my claim been approved?
+Reply: Your claim</div>
+      </div>
+      <div class="step">
+        <p><strong>Predict before you pick.</strong> The first person writes three possible next words with rough odds that add up to 100, then draws one in proportion to those odds. Ten slips of paper in a cup works: five for the favourite, three, two.</p>
+        <div class="prompt-box good"><span class="label">★ One turn, written down</span>was 50      is 30      has 20
+drawn: was</div>
+      </div>
+      <div class="step">
+        <p><strong>Append and pass on, in silence.</strong> No planning, no "let's say it was rejected". Six to ten words, ending in a full stop.</p>
+      </div>
+      <div class="step">
+        <p><strong>Read it out and mark it.</strong> Underline every word that states a fact about the real world. For each one, name the document that would have to be opened to check it. Then ask who at the table opened it.</p>
+      </div>
+      <div class="step">
+        <p><strong>Run it again with different draws.</strong> Same opening, same odds for the first word. Note the word where the two replies split.</p>
+        <div class="prompt-box good"><span class="label">★ The record to keep</span>Reply A: Your claim was approved on Monday.
+Reply B: Your claim is being reviewed by the team.
+Split at word 3. Facts stated: 2. Facts checked: 0.</div>
+      </div>
+    </div>
+
+    <div class="prompt-box bad"><span class="label">The conclusion to avoid</span>"So it is just random, and useless."
+The odds are learned from enormous amounts of text and are often very good.
+What is missing is a check, not a skill.</div>
+
+    <div class="callout tip">
+      <p><strong>Keep the sheet.</strong> Session 6 asks you to mark which part of the machine produced each underlined word. The draws you wrote down are the evidence.</p>
+    </div>
+  </section>
+
+  <section class="section" id="exercise">
+    <div class="section-kicker">
+      <span class="klabel">Homework</span>
+      <h2>Before session 2</h2>
+      <span class="tag exercise">30 min</span>
+    </div>
+    <ol>
+      <li><strong>Ask an assistant the same factual question about your work three times,</strong> in three fresh chats. Write down the first word where the replies differ.</li>
+      <li><strong>Find one reply your team relied on this month</strong> and underline the facts in it. Next to each, write where it could be checked.</li>
+      <li><strong>Explain the loop to one colleague</strong> in under a minute, using the five steps in the first figure.</li>
+      <li><strong>Write down three words you think a machine would find hard to spell or count,</strong> and why. Session 2 shows what it sees instead of letters.</li>
+    </ol>
+  </section>
+
+  <section class="section" id="quiz">
+    <div class="section-kicker">
+      <span class="klabel">Check yourself</span>
+      <h2>Three questions</h2>
+    </div>
+    <p>Clear all three and Foundations session 1 gets stamped in your passport.</p>
+
+    <div class="quiz-q" data-answer="1">
+      <p class="qtext">1 · What does the model carry from one step to the next?</p>
+      <button class="qopt" type="button">A · A decision about what the answer will be</button>
+      <button class="qopt" type="button">B · The text so far, now one piece longer</button>
+      <button class="qopt" type="button">C · Updated numbers learned from your question</button>
+      <button class="qopt" type="button">D · A list of facts it has checked</button>
+      <p class="qwhy">Only the text grows. The model's numbers do not change while it writes, and nothing records a decision or a check.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="3">
+      <p class="qtext">2 · A team sets temperature to zero to stop invented answers. What have they achieved?</p>
+      <button class="qopt" type="button">A · Invented answers can no longer occur</button>
+      <button class="qopt" type="button">B · The model now looks facts up</button>
+      <button class="qopt" type="button">C · The model has learned to say it is unsure</button>
+      <button class="qopt" type="button">D · The same choice every time, right or wrong</button>
+      <p class="qwhy">Temperature reshapes the odds. At zero the favourite always wins, so a wrong favourite is wrong every time.</p>
+    </div>
+
+    <div class="quiz-q" data-answer="0">
+      <p class="qtext">3 · Why can a search come back empty while the loop cannot?</p>
+      <button class="qopt" type="button">A · The loop always has a likeliest next piece, so it always continues</button>
+      <button class="qopt" type="button">B · Search engines are older</button>
+      <button class="qopt" type="button">C · The model has read everything</button>
+      <button class="qopt" type="button">D · The loop is set to a high temperature</button>
+      <p class="qwhy">A lookup needs a stored item to return. The loop only needs odds, and there are always odds. A product can train or program a refusal, but the refusal is also text the loop produced.</p>
+    </div>
+
+    <p class="quiz-score"></p>
+  </section>
+
+  <section class="section" id="official">
+    <div class="section-kicker">
+      <span class="klabel">Sources covered</span>
+      <h2>What this session teaches, and where it came from</h2>
+    </div>
+    <div class="covered">
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">The loop itself</span><span class="note">Vaswani et al., "Attention Is All You Need", 2017, section 3, read at source; Jay Alammar, "The Illustrated GPT-2", read at source</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Odds after "said mr. micawber, i am"</span><span class="note">Computed by the bench model; printed by the bench in Builder session 8</span></div>
+      <div class="covered-row"><span class="status pill solid">✓</span><span class="name">Temperature figures</span><span class="note">Computed in Builder session 1 from a constructed 20-word text</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">Rhyme words active in advance</span><span class="note">Lindsey et al., "On the Biology of a Large Language Model", 2025; selected examples, the authors list the limits</span></div>
+      <div class="covered-row"><span class="status pill light">◐</span><span class="name">The Inkwell reply and the table exercise</span><span class="note">Constructed for teaching</span></div>
+    </div>
+  </section>
+
+  <section class="cheat" id="cheatsheet">
+    <h3>Foundations session 1 cheat sheet <span>· pin this</span></h3>
+    <div class="grid-2">
+      <div class="cheat-item"><b>The loop</b><span>Predict, pick, append, repeat. Only the text is carried forward.</span></div>
+      <div class="cheat-item"><b>Odds, not answers</b><span>Every step returns shares for every piece it knows.</span></div>
+      <div class="cheat-item"><b>Temperature</b><span>Sharpens or flattens the odds. Adds no knowledge.</span></div>
+      <div class="cheat-item"><b>Never empty</b><span>A lookup can find nothing. The loop always has a next piece.</span></div>
+      <div class="cheat-item"><b>One early pick</b><span>Can send two replies to the same question different ways.</span></div>
+      <div class="cheat-item"><b>The gap</b><span>Right often, checked never, unless something outside the loop checks.</span></div>
+    </div>
+  </section>
+
+  <div class="callout next">
+    <span class="nx-pill">Next session</span>
+    <p>We have been saying "piece of text" and avoiding the word "word". Session 2 shows why: the model never sees words or letters, only pieces cut by a rule, and that rule explains odd spelling, odd arithmetic, and why the same sentence costs more in Chinese than in English.</p>
+  </div>
+
+  <footer class="pagefoot">
+    <span>Foundations session 1 of 6 · learn-how-llms-work-with-phoebe · by Phoebe Fu &nbsp;·&nbsp; 📚 <a href="https://phoebefu6.github.io/learn-with-phoebe/">Learn with Phoebe ↗</a></span>
+    <span><a href="../index.html">← Course home</a> &nbsp;·&nbsp; <a href="f2-text-becomes-pieces.html">Next: Text becomes pieces →</a></span>
+  </footer>
+
+</main>
+
+<script src="../assets/app.js?v=1"></script>
+</body>
+</html>
